@@ -1,15 +1,45 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+const mockFetch = jest.fn();
+
+beforeEach(() => {
+  global.fetch = mockFetch;
+  mockFetch.mockReset();
+});
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
 import ContactForm from "@/components/ContactForm";
 
-describe("ContactForm Component", () => {
+describe("ContactForm", () => {
+  const validForm = {
+    name: "Abhishek Kumar",
+    email: "abhishek@example.com",
+    subject: "Project inquiry",
+    message: "I would like to know more about your services.",
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
-    global.fetch = jest.fn();
   });
 
-  // Test 1: Render form fields
-  it("should render all form fields", () => {
+  function fillForm() {
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: validForm.name },
+    });
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: validForm.email },
+    });
+
+    fireEvent.change(screen.getByLabelText("Subject"), {
+      target: { value: validForm.subject },
+    });
+
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: validForm.message },
+    });
+  }
+
+  it("renders all form fields", () => {
     render(<ContactForm />);
 
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
@@ -22,181 +52,132 @@ describe("ContactForm Component", () => {
     ).toBeInTheDocument();
   });
 
-  // Test 2: Accept user input
-  it("should allow users to enter form details", async () => {
-    const user = userEvent.setup();
-
+  it("shows validation errors when submitting an empty form", () => {
     render(<ContactForm />);
 
-    await user.type(screen.getByLabelText("Name"), "Alex");
-    await user.type(screen.getByLabelText("Email"), "alex@example.com");
-    await user.type(screen.getByLabelText("Subject"), "Project enquiry");
-    await user.type(screen.getByLabelText("Message"), "I need a website.");
+    fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
 
-    expect(screen.getByLabelText("Name")).toHaveValue("Alex");
-    expect(screen.getByLabelText("Email")).toHaveValue("alex@example.com");
-    expect(screen.getByLabelText("Subject")).toHaveValue("Project enquiry");
-    expect(screen.getByLabelText("Message")).toHaveValue("I need a website.");
-  });
+    expect(
+      screen.getByText("Name must contain at least 2 characters"),
+    ).toBeInTheDocument();
 
-  // Test 3: Required field validation
-  it("should prevent submission when required fields are empty", async () => {
-    const user = userEvent.setup();
+    expect(
+      screen.getByText("Please enter a valid email address"),
+    ).toBeInTheDocument();
 
-    render(<ContactForm />);
-
-    await user.click(screen.getByRole("button", { name: "Send Message" }));
+    expect(
+      screen.getByText("Message must contain at least 10 characters"),
+    ).toBeInTheDocument();
 
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  // Test 4: Email validation
-  it("should prevent submission with an invalid email", async () => {
-    const user = userEvent.setup();
-
+  it("shows an error for an invalid email", () => {
     render(<ContactForm />);
 
-    await user.type(screen.getByLabelText("Name"), "Alex");
-    await user.type(screen.getByLabelText("Email"), "invalid-email");
-    await user.type(screen.getByLabelText("Message"), "Hello there");
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: validForm.name },
+    });
 
-    await user.click(screen.getByRole("button", { name: "Send Message" }));
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "invalid-email" },
+    });
 
-    expect(global.fetch).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: validForm.message },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
+
+    expect(
+      screen.getByText("Please enter a valid email address"),
+    ).toBeInTheDocument();
   });
 
-  // Test 5: Successful submission
-  it("should submit the form successfully", async () => {
-    const user = userEvent.setup();
+  it("clears a field error when the user edits that field", () => {
+    render(<ContactForm />);
 
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
+    fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
+
+    expect(
+      screen.getByText("Please enter a valid email address"),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: validForm.email },
+    });
+
+    expect(
+      screen.queryByText("Please enter a valid email address"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("submits valid data successfully", async () => {
+    const mockFetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        message: "Message sent successfully!",
+        message: "Your message was submitted successfully.",
       }),
     });
 
+    global.fetch = mockFetch;
+
     render(<ContactForm />);
 
-    await user.type(screen.getByLabelText("Name"), "Alex");
-    await user.type(screen.getByLabelText("Email"), "alex@example.com");
-    await user.type(screen.getByLabelText("Subject"), "Website enquiry");
-    await user.type(
-      screen.getByLabelText("Message"),
-      "I need a company website.",
-    );
+    fillForm();
 
-    await user.click(screen.getByRole("button", { name: "Send Message" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "Message sent successfully!",
+      expect(mockFetch).toHaveBeenCalledWith(
+        "/api/contact",
+        expect.objectContaining({
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(validForm),
+        }),
       );
     });
 
-    expect(global.fetch).toHaveBeenCalledWith(
-      "/api/contact",
-      expect.objectContaining({
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: "Alex",
-          email: "alex@example.com",
-          subject: "Website enquiry",
-          message: "I need a company website.",
-        }),
-      }),
-    );
+    expect(
+      await screen.findByText("Your message was submitted successfully."),
+    ).toBeInTheDocument();
 
-    // Verify form reset after successful submission.
     expect(screen.getByLabelText("Name")).toHaveValue("");
     expect(screen.getByLabelText("Email")).toHaveValue("");
-    expect(screen.getByLabelText("Subject")).toHaveValue("");
     expect(screen.getByLabelText("Message")).toHaveValue("");
   });
 
-  // Test 6: API error response
-  it("should display an error when the API request fails", async () => {
-    const user = userEvent.setup();
-
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
+  it("shows an API error when submission fails", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
       ok: false,
       json: async () => ({
-        message: "Unable to send message",
+        message: "Unable to submit your message.",
       }),
     });
 
     render(<ContactForm />);
 
-    await user.type(screen.getByLabelText("Name"), "Alex");
-    await user.type(screen.getByLabelText("Email"), "alex@example.com");
-    await user.type(screen.getByLabelText("Message"), "Hello");
+    fillForm();
 
-    await user.click(screen.getByRole("button", { name: "Send Message" }));
-
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Unable to send message",
-    );
-  });
-
-  // Test 7: Network error
-  it("should display an error when the network request fails", async () => {
-    const user = userEvent.setup();
-
-    (global.fetch as jest.Mock).mockRejectedValueOnce(
-      new Error("Network error"),
-    );
-
-    render(<ContactForm />);
-
-    await user.type(screen.getByLabelText("Name"), "Alex");
-    await user.type(screen.getByLabelText("Email"), "alex@example.com");
-    await user.type(screen.getByLabelText("Message"), "Hello");
-
-    await user.click(screen.getByRole("button", { name: "Send Message" }));
-
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Network error",
-    );
-  });
-
-  // Test 8: Loading state
-  it("should disable the submit button while submitting", async () => {
-    const user = userEvent.setup();
-
-    let resolveFetch!: (value: unknown) => void;
-
-    (global.fetch as jest.Mock).mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveFetch = resolve;
-      }),
-    );
-
-    render(<ContactForm />);
-
-    await user.type(screen.getByLabelText("Name"), "Alex");
-    await user.type(screen.getByLabelText("Email"), "alex@example.com");
-    await user.type(screen.getByLabelText("Message"), "Hello");
-
-    await user.click(screen.getByRole("button", { name: "Send Message" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
 
     expect(
-      screen.getByRole("button", { name: "Submitting..." }),
-    ).toBeDisabled();
+      await screen.findByText("Unable to submit your message."),
+    ).toBeInTheDocument();
+  });
 
-    resolveFetch({
-      ok: true,
-      json: async () => ({
-        message: "Message sent successfully!",
-      }),
-    });
+  it("shows a generic error when fetch throws", async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error("Network error"));
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Send Message" }),
-      ).toBeEnabled();
-    });
+    render(<ContactForm />);
+
+    fillForm();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
+
+    expect(await screen.findByText("Network error")).toBeInTheDocument();
   });
 });

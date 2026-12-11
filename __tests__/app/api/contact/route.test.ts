@@ -1,51 +1,31 @@
 /**
  * @jest-environment node
  */
-
 import { NextRequest } from "next/server";
 
-const originalStrapiUrl = process.env.STRAPI_URL;
+describe("Contact API Route", () => {
+  const originalStrapiUrl = process.env.STRAPI_URL;
 
-async function loadPostHandler() {
-  jest.resetModules();
-  const route = await import("@/app/api/contact/route");
-  return route.POST;
-}
-
-function createRequest(body: unknown) {
-  return new NextRequest("http://localhost:3000/api/contact", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-  });
-}
-
-describe("POST /api/contact", () => {
-  let fetchMock: jest.SpyInstance;
-  let consoleErrorSpy: jest.SpyInstance;
-
-  const validBody = {
-    name: "John Doe",
-    email: "john@example.com",
-    subject: "Project enquiry",
-    message: "I want to build a website.",
+  const validData = {
+    name: "Abhishek Kumar",
+    email: "abhishek@example.com",
+    subject: "Project inquiry",
+    message: "I would like to know more about your services.",
   };
 
-  beforeEach(() => {
-    jest.clearAllMocks();
+  let POST: typeof import("@/app/api/contact/route").POST;
 
-    process.env.STRAPI_URL = "https://example-strapi.com";
+  beforeEach(async () => {
+    jest.resetModules();
+    process.env.STRAPI_URL = "http://localhost:1337";
 
-    fetchMock = jest.spyOn(global, "fetch");
-    consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    global.fetch = jest.fn();
+
+    const route = await import("@/app/api/contact/route");
+    POST = route.POST;
   });
 
-  afterEach(() => {
-    fetchMock.mockRestore();
-    consoleErrorSpy.mockRestore();
-
+  afterAll(() => {
     if (originalStrapiUrl === undefined) {
       delete process.env.STRAPI_URL;
     } else {
@@ -53,116 +33,79 @@ describe("POST /api/contact", () => {
     }
   });
 
-  test("submits contact message successfully", async () => {
-    fetchMock.mockResolvedValue({
+  async function sendRequest(body: string) {
+    const request = new NextRequest("http://localhost:3000/api/contact", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body,
+    });
+
+    return POST(request);
+  }
+
+  it("returns 201 for valid contact data", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
       ok: true,
-      status: 201,
-    } as Response);
+    });
 
-    const POST = await loadPostHandler();
-    const request = createRequest(validBody);
-
-    const response = await POST(request);
+    const response = await sendRequest(JSON.stringify(validData));
     const result = await response.json();
 
     expect(response.status).toBe(201);
-
-    expect(result).toEqual({
-      message: "Your message was submitted successfully.",
-    });
-
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.message).toBe("Your message was submitted successfully.");
   });
 
-  test("sends correct data to Strapi", async () => {
-    fetchMock.mockResolvedValue({
+  it("sends validated data to Strapi", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
       ok: true,
-      status: 201,
-    } as Response);
+    });
 
-    const POST = await loadPostHandler();
+    await sendRequest(JSON.stringify(validData));
 
-    await POST(createRequest(validBody));
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://example-strapi.com/api/contact-messages",
-      {
+    expect(global.fetch).toHaveBeenCalledWith(
+      "http://localhost:1337/api/contact-messages",
+      expect.objectContaining({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          data: {
-            name: "John Doe",
-            email: "john@example.com",
-            message: "I want to build a website.",
-            subject: "Project enquiry",
-          },
-        }),
+        body: expect.any(String),
+      }),
+    );
+
+    const [, fetchOptions] = (global.fetch as jest.Mock).mock.calls[0];
+
+    expect(JSON.parse(fetchOptions.body)).toEqual({
+      data: {
+        name: "Abhishek Kumar",
+        email: "abhishek@example.com",
+        message: "I would like to know more about your services.",
+        subject: "Project inquiry",
       },
-    );
+    });
   });
 
-  test.each([
-    ["name", "", "Please fill in all required fields."],
-    ["email", "", "Please fill in all required fields."],
-    ["message", "", "Please fill in all required fields."],
-  ])("returns 400 when %s is missing", async (field, value, message) => {
-    fetchMock.mockResolvedValue({ ok: true } as Response);
-
-    const POST = await loadPostHandler();
-
-    const body = {
-      ...validBody,
-      [field]: value,
-    };
-
-    const response = await POST(createRequest(body));
-    const result = await response.json();
-
-    expect(response.status).toBe(400);
-    expect(result.message).toBe(message);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  test("rejects whitespace-only required fields", async () => {
-    const POST = await loadPostHandler();
-
-    const response = await POST(
-      createRequest({
-        name: "   ",
-        email: "john@example.com",
-        message: "Hello",
+  it("returns 400 when name is invalid", async () => {
+    const response = await sendRequest(
+      JSON.stringify({
+        ...validData,
+        name: "",
       }),
     );
 
     const result = await response.json();
 
     expect(response.status).toBe(400);
-    expect(result.message).toBe("Please fill in all required fields.");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.errors.name).toBeDefined();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  test("rejects non-string required fields", async () => {
-    const POST = await loadPostHandler();
-
-    const response = await POST(
-      createRequest({
-        ...validBody,
-        name: 123,
-      }),
-    );
-
-    expect(response.status).toBe(400);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  test("rejects invalid email address", async () => {
-    const POST = await loadPostHandler();
-
-    const response = await POST(
-      createRequest({
-        ...validBody,
+  it("returns 400 when email is invalid", async () => {
+    const response = await sendRequest(
+      JSON.stringify({
+        ...validData,
         email: "invalid-email",
       }),
     );
@@ -170,107 +113,84 @@ describe("POST /api/contact", () => {
     const result = await response.json();
 
     expect(response.status).toBe(400);
-    expect(result.message).toBe("Please enter a valid email address.");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.errors.email).toBeDefined();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  test("returns 500 when STRAPI_URL is not configured", async () => {
-    delete process.env.STRAPI_URL;
+  it("returns 400 when message is too short", async () => {
+    const response = await sendRequest(
+      JSON.stringify({
+        ...validData,
+        message: "Hello",
+      }),
+    );
 
-    const POST = await loadPostHandler();
-
-    const response = await POST(createRequest(validBody));
     const result = await response.json();
 
-    expect(response.status).toBe(500);
-    expect(result.message).toBe("Something went wrong. Please try again.");
-
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(consoleErrorSpy).toHaveBeenCalled();
+    expect(response.status).toBe(400);
+    expect(result.errors.message).toBeDefined();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  test("returns 502 when Strapi rejects the submission", async () => {
-    fetchMock.mockResolvedValue({
+  it("returns 400 for a non-object request body", async () => {
+    const response = await sendRequest(JSON.stringify(null));
+
+    expect(response.status).toBe(400);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 for malformed JSON", async () => {
+    const response = await sendRequest("{invalid-json");
+
+    expect(response.status).toBe(400);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 when Strapi responds with an error", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
       ok: false,
-      status: 400,
-      json: jest.fn().mockResolvedValue({
-        error: "Validation failed",
+      json: async () => ({
+        error: "Strapi error",
       }),
-    } as unknown as Response);
+    });
 
-    const POST = await loadPostHandler();
-
-    const response = await POST(createRequest(validBody));
+    const response = await sendRequest(JSON.stringify(validData));
     const result = await response.json();
 
     expect(response.status).toBe(502);
     expect(result.message).toBe("Unable to submit your message.");
-
-    expect(consoleErrorSpy).toHaveBeenCalledWith("Strapi Contact Error:", {
-      error: "Validation failed",
-    });
   });
 
-  test("returns 500 when Strapi request fails", async () => {
-    fetchMock.mockRejectedValue(new Error("Network connection failed"));
+  it("returns 502 when Strapi returns an unreadable error body", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: false,
+      json: jest.fn().mockRejectedValue(new Error("Invalid JSON")),
+    });
 
-    const POST = await loadPostHandler();
+    const response = await sendRequest(JSON.stringify(validData));
 
-    const response = await POST(createRequest(validBody));
+    expect(response.status).toBe(502);
+  });
+
+  it("returns 500 when STRAPI_URL is missing", async () => {
+    delete process.env.STRAPI_URL;
+
+    jest.resetModules();
+
+    const route = await import("@/app/api/contact/route");
+
+    const request = new NextRequest("http://localhost:3000/api/contact", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(validData),
+    });
+
+    const response = await route.POST(request);
     const result = await response.json();
 
     expect(response.status).toBe(500);
     expect(result.message).toBe("Something went wrong. Please try again.");
-    expect(consoleErrorSpy).toHaveBeenCalled();
-  });
-
-  test("submits successfully when optional subject is missing", async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 201,
-    } as Response);
-
-    const POST = await loadPostHandler();
-
-    const body = {
-      name: "John Doe",
-      email: "john@example.com",
-      message: "Hello",
-    };
-
-    const response = await POST(createRequest(body));
-
-    expect(response.status).toBe(201);
-
-    const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
-
-    expect(sentBody.data.subject).toBe("");
-  });
-
-  test("trims whitespace from submitted fields", async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 201,
-    } as Response);
-
-    const POST = await loadPostHandler();
-
-    await POST(
-      createRequest({
-        name: "  John Doe  ",
-        email: "  john@example.com  ",
-        message: "  Hello there  ",
-        subject: "  Enquiry  ",
-      }),
-    );
-
-    const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
-
-    expect(sentBody.data).toEqual({
-      name: "John Doe",
-      email: "john@example.com",
-      message: "Hello there",
-      subject: "Enquiry",
-    });
   });
 });

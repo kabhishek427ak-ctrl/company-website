@@ -44,12 +44,13 @@ describe("Home Page", () => {
     ).toHaveAttribute("href", "/services");
   });
 
-  test("renders Let&apos;s Talk link", () => {
+  test("renders Let&'s Talk link", () => {
     render(<Home />);
 
-    expect(
-      screen.getByRole("link", { name: /let&apos;s talk/i }),
-    ).toHaveAttribute("href", "/contact");
+    expect(screen.getByRole("link", { name: /let's talk/i })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
   });
 
   test("renders services section heading", () => {

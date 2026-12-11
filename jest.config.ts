@@ -23,6 +23,8 @@ const config: Config = {
     "!**/*.d.ts",
     "!**/node_modules/**",
   ],
+
+  testPathIgnorePatterns: ["/node_modules/", "/\\.next/", "\\.test-d\\.ts$"],
 };
 
 export default createJestConfig(config);

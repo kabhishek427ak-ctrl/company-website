@@ -44,14 +44,13 @@ const validMember: TeamMember = {
 
 // Invalid values should produce TypeScript errors.
 
-// @ts-expect-error id must be a number
 const invalidImage: StrapiImage = {
+  // @ts-expect-error id must be a number
   id: "1",
   url: "/uploads/image.png",
   alternativeText: null,
 };
 
-// @ts-expect-error featured must be a boolean
 const invalidBlog: BlogPost = {
   id: 1,
   documentId: "blog-2",
@@ -60,6 +59,7 @@ const invalidBlog: BlogPost = {
   subTitle: "Test subtitle",
   content: [],
   author: "Admin",
+  // @ts-expect-error featured must be a boolean
   featured: "yes",
   publishedAt: null,
 };
