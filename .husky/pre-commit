@@ -1,3 +1,4 @@
 npm test -- --runInBand
 npx tsc --noEmit
 npx lint-staged
+npm run build

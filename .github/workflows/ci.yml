@@ -56,3 +56,14 @@ jobs:
         env:
           STRAPI_URL: ${{ secrets.STRAPI_URL }}
           NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Check Strapi configuration
+        run: |
+          if [ -z "$STRAPI_URL" ]; then
+            echo "STRAPI_URL is missing"
+            exit 1
+          fi
+
+          echo "STRAPI_URL is configured"
+        env:
+          STRAPI_URL: ${{ secrets.STRAPI_URL }}
