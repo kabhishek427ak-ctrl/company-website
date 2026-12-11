@@ -1,0 +1,58 @@
+name: Next.js CI Pipeline
+
+on:
+  push:
+  pull_request:
+
+# Prevent unnecessary simultaneous runs for the same branch/PR.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality-checks:
+    name: Code Quality and Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # 1. Download repository source code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # 3. Install dependencies from package-lock.json
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Check Prettier formatting
+      - name: Check formatting
+        run: npm run format:check
+
+      # 5. Run ESLint
+      - name: Run ESLint
+        run: npm run lint
+
+      # 6. Check TypeScript
+      - name: Run TypeScript checks
+        run: npm run test:types
+
+      # 7. Run Jest tests and generate coverage
+      - name: Run tests
+        run: npm run test:coverage -- --runInBand
+
+      # 8. Build Next.js application
+      - name: Build application
+        run: npm run build
+        env:
+          STRAPI_URL: ${{ secrets.STRAPI_URL }}
+          NEXT_TELEMETRY_DISABLED: 1
