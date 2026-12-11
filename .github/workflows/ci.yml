@@ -3,6 +3,7 @@ name: Next.js CI Pipeline
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 # Prevent unnecessary simultaneous runs for the same branch/PR.
 concurrency:
