@@ -9,9 +9,7 @@ export async function GET() {
       coverImage: blog.coverImage
         ? {
             ...blog.coverImage,
-            url:
-              getStrapiMediaUrl(blog.coverImage.url) ??
-              blog.coverImage.url,
+            url: getStrapiMediaUrl(blog.coverImage.url) ?? blog.coverImage.url,
           }
         : null,
     }));
@@ -20,9 +18,6 @@ export async function GET() {
   } catch (error) {
     console.error("Blog API Error:", error);
 
-    return Response.json(
-      { message: "Unable to fetch blogs" },
-      { status: 500 }
-    );
+    return Response.json({ message: "Unable to fetch blogs" }, { status: 500 });
   }
 }

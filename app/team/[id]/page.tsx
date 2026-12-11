@@ -1,13 +1,9 @@
-
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import {
-  getTeamMemberById,
-  getStrapiMediaUrl,
-} from "@/lib/strapi";
+import { getTeamMemberById, getStrapiMediaUrl } from "@/lib/strapi";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -18,9 +14,7 @@ export default function Page({ params }: Props) {
     <Suspense
       fallback={
         <main className="min-h-screen bg-gray-50 px-6 py-20 text-center text-gray-600 dark:bg-gray-950 dark:text-gray-300">
-          <p className="animate-pulse text-lg">
-            Loading team member...
-          </p>
+          <p className="animate-pulse text-lg">Loading team member...</p>
         </main>
       }
     >
@@ -29,7 +23,7 @@ export default function Page({ params }: Props) {
   );
 }
 
-async function TeamMemberDetails({ params }: Props) {
+export async function TeamMemberDetails({ params }: Props) {
   const { id } = await params;
 
   const member = await getTeamMemberById(id);
@@ -43,7 +37,6 @@ async function TeamMemberDetails({ params }: Props) {
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-white">
       <section className="mx-auto max-w-6xl px-6 py-16 md:py-24">
-
         {/* Back navigation */}
         <Link
           href="/team"
@@ -55,16 +48,13 @@ async function TeamMemberDetails({ params }: Props) {
 
         {/* Profile card */}
         <div className="mt-10 grid grid-cols-1 items-center gap-10 overflow-hidden rounded-3xl border border-gray-200 bg-white p-6 shadow-sm md:grid-cols-2 md:gap-14 md:p-12 dark:border-gray-800 dark:bg-gray-900">
-
           {/* Profile image */}
           <div className="relative">
             {imageUrl ? (
               <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-gray-100 dark:bg-gray-800">
                 <Image
                   src={imageUrl}
-                  alt={
-                    member.photo?.alternativeText || member.name
-                  }
+                  alt={member.photo?.alternativeText || member.name}
                   fill
                   unoptimized
                   sizes="(max-width: 768px) 100vw, 50vw"

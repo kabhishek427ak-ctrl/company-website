@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import FeaturedBlogs from "@/components/FeaturedBlogs";
 
@@ -23,12 +22,10 @@ const highlights = [
 export default function Home() {
   return (
     <div className="bg-white text-gray-900 dark:bg-gray-950 dark:text-white">
-
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-indigo-100 px-6 py-24 dark:from-gray-900 dark:via-gray-950 dark:to-blue-950 md:py-32">
         <div className="mx-auto max-w-7xl">
           <div className="max-w-3xl">
-
             <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300">
               Digital Innovation Agency
             </span>
@@ -41,9 +38,8 @@ export default function Home() {
             </h1>
 
             <p className="mt-6 max-w-2xl text-lg leading-8 text-gray-600 dark:text-gray-300">
-              From web development to digital strategy, we transform
-              ambitious ideas into meaningful digital products that
-              help businesses grow.
+              From web development to digital strategy, we transform ambitious
+              ideas into meaningful digital products that help businesses grow.
             </p>
 
             <div className="mt-9 flex flex-wrap gap-4">
@@ -58,10 +54,9 @@ export default function Home() {
                 href="/contact"
                 className="rounded-lg border border-gray-300 px-7 py-3.5 font-semibold transition hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
               >
-                Let's Talk
+                Let&apos;s Talk
               </Link>
             </div>
-
           </div>
         </div>
       </section>
@@ -69,7 +64,6 @@ export default function Home() {
       {/* Services Highlights */}
       <section className="px-6 py-20">
         <div className="mx-auto max-w-7xl">
-
           <div className="mb-12 max-w-2xl">
             <p className="font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
               What We Do
@@ -80,8 +74,8 @@ export default function Home() {
             </h2>
 
             <p className="mt-4 text-gray-600 dark:text-gray-400">
-              We combine technology, creativity and strategy to
-              deliver digital solutions.
+              We combine technology, creativity and strategy to deliver digital
+              solutions.
             </p>
           </div>
 
@@ -95,9 +89,7 @@ export default function Home() {
                   {service.icon}
                 </div>
 
-                <h3 className="mt-6 text-xl font-bold">
-                  {service.title}
-                </h3>
+                <h3 className="mt-6 text-xl font-bold">{service.title}</h3>
 
                 <p className="mt-3 leading-7 text-gray-600 dark:text-gray-400">
                   {service.description}
@@ -121,14 +113,12 @@ export default function Home() {
               View All Services →
             </Link>
           </div>
-
         </div>
       </section>
 
       {/* Blog Section - Existing Strapi Integration */}
       <section className="border-t border-gray-100 bg-gray-50 px-6 py-20 dark:border-gray-800 dark:bg-gray-900/50">
         <div className="mx-auto max-w-7xl">
-
           <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
@@ -153,7 +143,6 @@ export default function Home() {
           </div>
 
           <FeaturedBlogs />
-
         </div>
       </section>
 
@@ -165,8 +154,8 @@ export default function Home() {
           </h2>
 
           <p className="mx-auto mt-4 max-w-xl text-blue-100">
-            Let's turn your ideas into something extraordinary.
-            Get in touch with our team today.
+            Let&apos;s turn your ideas into something extraordinary. Get in
+            touch with our team today.
           </p>
 
           <Link
@@ -177,7 +166,6 @@ export default function Home() {
           </Link>
         </div>
       </section>
-
     </div>
   );
 }

@@ -22,7 +22,6 @@ export default function BlogCard({
 }: BlogCardProps) {
   return (
     <article className="border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition">
-
       {image && (
         <Image
           src={image}
@@ -43,13 +42,9 @@ export default function BlogCard({
             : "Date unavailable"}
         </p>
 
-        <h2 className="text-xl font-bold mb-3">
-          {title}
-        </h2>
+        <h2 className="text-xl font-bold mb-3">{title}</h2>
 
-        <p className="text-gray-600 mb-4">
-          {subTitle}
-        </p>
+        <p className="text-gray-600 mb-4">{subTitle}</p>
 
         <Link
           href={`/blog/${slug}`}

@@ -14,7 +14,7 @@ export default function ContactForm() {
   const [status, setStatus] = useState("");
 
   function handleChange(
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) {
     setForm({
       ...form,
@@ -22,9 +22,7 @@ export default function ContactForm() {
     });
   }
 
-  async function handleSubmit(
-    e: React.SyntheticEvent<HTMLFormElement>
-  ) {
+  async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
 
     setLoading(true);
@@ -55,9 +53,7 @@ export default function ContactForm() {
       });
     } catch (error) {
       setStatus(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong."
+        error instanceof Error ? error.message : "Something went wrong.",
       );
     } finally {
       setLoading(false);
@@ -65,10 +61,7 @@ export default function ContactForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="max-w-xl mx-auto space-y-5"
-    >
+    <form onSubmit={handleSubmit} className="max-w-xl mx-auto space-y-5">
       <div>
         <label htmlFor="name">Name</label>
         <input

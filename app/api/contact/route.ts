@@ -19,16 +19,16 @@ export async function POST(request: NextRequest) {
     ) {
       return Response.json(
         { message: "Please fill in all required fields." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailPattern.test(email)) {
+    if (!emailPattern.test(email.trim())) {
       return Response.json(
         { message: "Please enter a valid email address." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -37,24 +37,20 @@ export async function POST(request: NextRequest) {
     }
 
     // Send data to Strapi
-    const strapiResponse = await fetch(
-      `${STRAPI_URL}/api/contact-messages`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+    const strapiResponse = await fetch(`${STRAPI_URL}/api/contact-messages`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        data: {
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+          subject: typeof subject === "string" ? subject.trim() : "",
         },
-        body: JSON.stringify({
-          data: {
-            name: name.trim(),
-            email: email.trim(),
-            message: message.trim(),
-            subject:
-              typeof subject === "string" ? subject.trim() : "",
-          },
-        }),
-      }
-    );
+      }),
+    });
 
     if (!strapiResponse.ok) {
       const errorData = await strapiResponse.json();
@@ -62,20 +58,20 @@ export async function POST(request: NextRequest) {
 
       return Response.json(
         { message: "Unable to submit your message." },
-        { status: 502 }
+        { status: 502 },
       );
     }
 
     return Response.json(
       { message: "Your message was submitted successfully." },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error) {
     console.error("Contact API Error:", error);
 
     return Response.json(
       { message: "Something went wrong. Please try again." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

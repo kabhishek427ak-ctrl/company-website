@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import "./globals.css";
 import { Suspense } from "react";
@@ -29,9 +28,7 @@ export default function RootLayout({
             <Navbar />
           </Suspense>
 
-          <main className="flex-1">
-            {children}
-          </main>
+          <main className="flex-1">{children}</main>
 
           <Footer />
         </ThemeProvider>

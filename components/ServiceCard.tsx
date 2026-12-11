@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import Image from "next/image";
 
@@ -19,7 +18,6 @@ export default function ServiceCard({
 }: ServiceCardProps) {
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-blue-300 hover:shadow-xl dark:border-gray-800 dark:bg-gray-900 dark:hover:border-blue-700">
-
       {/* Service Image */}
       <div className="relative h-56 w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
         {image ? (
@@ -44,7 +42,6 @@ export default function ServiceCard({
 
       {/* Service Content */}
       <div className="flex flex-1 flex-col p-6">
-
         <h2 className="text-xl font-bold tracking-tight text-gray-900 transition-colors group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
           {title}
         </h2>
@@ -74,7 +71,6 @@ export default function ServiceCard({
             →
           </span>
         </Link>
-
       </div>
     </article>
   );

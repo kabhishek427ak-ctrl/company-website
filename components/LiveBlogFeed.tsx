@@ -22,11 +22,14 @@ const fetcher = async (url: string): Promise<BlogResponse> => {
 export default function LiveBlogFeed() {
   const [search, setSearch] = useState("");
 
-  const { data, error, isLoading, mutate } =
-    useSWR<BlogResponse>("/api/blogs", fetcher, {
+  const { data, error, isLoading, mutate } = useSWR<BlogResponse>(
+    "/api/blogs",
+    fetcher,
+    {
       refreshInterval: 60000,
       revalidateOnFocus: true,
-    });
+    },
+  );
 
   if (isLoading) {
     return <p>Loading blogs...</p>;
@@ -35,9 +38,7 @@ export default function LiveBlogFeed() {
   if (error) {
     return (
       <div className="text-center py-10">
-        <p className="text-red-600 mb-4">
-          Unable to load blogs.
-        </p>
+        <p className="text-red-600 mb-4">Unable to load blogs.</p>
 
         <button
           onClick={() => mutate()}

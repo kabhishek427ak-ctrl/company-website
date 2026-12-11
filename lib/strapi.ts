@@ -18,16 +18,14 @@ export async function getServices() {
   return data.data;
 }
 
-export async function getServiceBySlug(
-  slug: string
-): Promise<Service | null> {
+export async function getServiceBySlug(slug: string): Promise<Service | null> {
   const response = await fetch(
     `${STRAPI_URL}/api/services?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=image`,
     {
       next: {
         revalidate: 60,
       },
-    }
+    },
   );
 
   if (!response.ok) {
@@ -39,9 +37,7 @@ export async function getServiceBySlug(
   return data.data.length > 0 ? data.data[0] : null;
 }
 
-export function getStrapiMediaUrl(
-  url?: string | null
-): string | undefined {
+export function getStrapiMediaUrl(url?: string | null): string | undefined {
   if (!url) return undefined;
 
   if (url.startsWith("http")) {
@@ -73,10 +69,7 @@ export async function getBlogs(): Promise<BlogPost[]> {
   return data.data;
 }
 
-export async function getBlogBySlug(
-  slug: string
-): Promise<BlogPost | null> {
-
+export async function getBlogBySlug(slug: string): Promise<BlogPost | null> {
   "use cache";
 
   cacheLife({
@@ -87,7 +80,7 @@ export async function getBlogBySlug(
 
   const response = await fetch(
     `${STRAPI_URL}/api/blogs?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=coverImage`,
-    );
+  );
 
   if (!response.ok) {
     throw new Error("Failed to fetch blog");
@@ -105,7 +98,7 @@ export async function getFeaturedBlogs(): Promise<BlogPost[]> {
       next: {
         revalidate: 60,
       },
-    }
+    },
   );
 
   if (!response.ok) {
@@ -122,7 +115,7 @@ export async function getTeamMembers(): Promise<TeamMember[]> {
   cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
 
   const response = await fetch(
-    `${STRAPI_URL}/api/team-members?populate=photo&sort=name:asc`
+    `${STRAPI_URL}/api/team-members?populate=photo&sort=name:asc`,
   );
 
   if (!response.ok) {
@@ -135,13 +128,13 @@ export async function getTeamMembers(): Promise<TeamMember[]> {
 }
 
 export async function getTeamMemberById(
-  documentId: string
+  documentId: string,
 ): Promise<TeamMember | null> {
   "use cache";
   cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
 
   const response = await fetch(
-    `${STRAPI_URL}/api/team-members?filters[documentId][$eq]=${encodeURIComponent(documentId)}&populate=photo`
+    `${STRAPI_URL}/api/team-members?filters[documentId][$eq]=${encodeURIComponent(documentId)}&populate=photo`,
   );
 
   if (!response.ok) {

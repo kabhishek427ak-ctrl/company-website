@@ -1,4 +1,3 @@
-
 import LiveBlogFeed from "@/components/LiveBlogFeed";
 
 export default function Blog() {
@@ -12,12 +11,13 @@ export default function Blog() {
           </span>
 
           <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-gray-900 md:text-5xl dark:text-white">
-            Insights & <span className="text-blue-600 dark:text-blue-400">Ideas</span>
+            Insights &{" "}
+            <span className="text-blue-600 dark:text-blue-400">Ideas</span>
           </h1>
 
           <p className="mt-5 text-base leading-7 text-gray-600 md:text-lg dark:text-gray-300">
-            Explore our latest articles, industry insights, tutorials,
-            and ideas to help you stay ahead in the digital world.
+            Explore our latest articles, industry insights, tutorials, and ideas
+            to help you stay ahead in the digital world.
           </p>
         </div>
       </section>

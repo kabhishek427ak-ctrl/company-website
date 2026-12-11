@@ -1,15 +1,10 @@
-
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BlocksRenderer } from "@strapi/blocks-react-renderer";
 
-import {
-  getBlogs,
-  getBlogBySlug,
-  getStrapiMediaUrl,
-} from "@/lib/strapi";
+import { getBlogs, getBlogBySlug, getStrapiMediaUrl } from "@/lib/strapi";
 
 type Props = {
   params: Promise<{
@@ -30,9 +25,7 @@ export default function Page({ params }: Props) {
     <Suspense
       fallback={
         <main className="min-h-screen bg-gray-50 px-6 py-20 text-center text-gray-600 dark:bg-gray-950 dark:text-gray-300">
-          <p className="animate-pulse text-lg">
-            Loading article...
-          </p>
+          <p className="animate-pulse text-lg">Loading article...</p>
         </main>
       }
     >
@@ -41,7 +34,7 @@ export default function Page({ params }: Props) {
   );
 }
 
-async function BlogDetails({ params }: Props) {
+export async function BlogDetails({ params }: Props) {
   const { slug } = await params;
 
   const blog = await getBlogBySlug(slug);
@@ -63,7 +56,6 @@ async function BlogDetails({ params }: Props) {
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-white">
       <article className="mx-auto max-w-5xl px-6 py-12 md:py-20">
-
         {/* Back navigation */}
         <Link
           href="/blog"

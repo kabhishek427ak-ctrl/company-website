@@ -1,13 +1,9 @@
-
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import {
-  getServiceBySlug,
-  getStrapiMediaUrl,
-} from "@/lib/strapi";
+import { getServiceBySlug, getStrapiMediaUrl } from "@/lib/strapi";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -18,9 +14,7 @@ export default function Page({ params }: Props) {
     <Suspense
       fallback={
         <main className="min-h-screen bg-gray-50 px-6 py-20 text-center text-gray-600 dark:bg-gray-950 dark:text-gray-300">
-          <p className="animate-pulse text-lg">
-            Loading service...
-          </p>
+          <p className="animate-pulse text-lg">Loading service...</p>
         </main>
       }
     >
@@ -43,7 +37,6 @@ async function ServiceDetails({ params }: Props) {
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-white">
       <section className="mx-auto max-w-6xl px-6 py-12 md:py-20">
-
         {/* Back navigation */}
         <Link
           href="/services"
@@ -54,7 +47,6 @@ async function ServiceDetails({ params }: Props) {
 
         {/* Service card */}
         <div className="mt-10 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-
           {/* Service image */}
           {imageUrl ? (
             <div className="relative aspect-[16/7] w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
@@ -78,7 +70,6 @@ async function ServiceDetails({ params }: Props) {
 
           {/* Service information */}
           <div className="grid grid-cols-1 gap-10 p-6 md:grid-cols-[1fr_auto] md:p-12">
-
             <div>
               <span className="inline-block rounded-full bg-blue-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                 Our Service
@@ -127,8 +118,8 @@ async function ServiceDetails({ params }: Props) {
           </h2>
 
           <p className="mx-auto mt-4 max-w-2xl text-blue-100">
-            Let's discuss your requirements and find the right
-            solution for your business.
+            Let&apos;s discuss your requirements and find the right solution for
+            your business.
           </p>
 
           <Link
