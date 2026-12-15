@@ -23,7 +23,7 @@ export default function Page({ params }: Props) {
   );
 }
 
-async function ServiceDetails({ params }: Props) {
+export async function ServiceDetails({ params }: Props) {
   const { slug } = await params;
 
   const service = await getServiceBySlug(slug);
