@@ -189,14 +189,14 @@ describe("Service Details Page", () => {
     it("should render fallback when service image is missing", async () => {
       const serviceWithoutImage = {
         ...mockService,
+        id: 1,
+        documentId: "service-test-id",
+        slug: "web-development",
         image: [],
       };
 
-      mockGetServiceBySlug.mockResolvedValue(
-        serviceWithoutImage as Awaited<ReturnType<typeof getServiceBySlug>>,
-      );
-
-      mockGetStrapiMediaUrl.mockReturnValue(null);
+      mockGetServiceBySlug.mockResolvedValue(serviceWithoutImage);
+      mockGetStrapiMediaUrl.mockReturnValue(undefined);
 
       const result = await ServiceDetails({
         params: Promise.resolve({
