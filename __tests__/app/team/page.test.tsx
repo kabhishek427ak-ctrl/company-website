@@ -1,11 +1,18 @@
 import { render, screen, within } from "@testing-library/react";
 
-import TeamPage from "@/app/team/page";
+import TeamPage, {
+  generateMetadata,
+  generateStaticParams,
+} from "@/app/team/page";
 
-import { getTeamMembers, getStrapiMediaUrl } from "@/lib/strapi";
+import { getTeamMembers } from "@/lib/services/team";
+import { getStrapiMediaUrl } from "@/lib/services/media";
 
-jest.mock("@/lib/strapi", () => ({
+jest.mock("@/lib/services/team", () => ({
   getTeamMembers: jest.fn(),
+}));
+
+jest.mock("@/lib/services/media", () => ({
   getStrapiMediaUrl: jest.fn(),
 }));
 
@@ -18,8 +25,13 @@ jest.mock("next/image", () => ({
       sizes?: string;
     },
   ) => {
-    const { fill, unoptimized, sizes, ...imageProps } = props;
-    return <img {...imageProps} />;
+    const imageProps = Object.fromEntries(
+      Object.entries(props).filter(
+        ([key]) => !["fill", "unoptimized", "sizes"].includes(key),
+      ),
+    );
+    // eslint-disable-next-line @next/next/no-img-element -- stand-in for next/image in this unit test.
+    return <img {...imageProps} alt={props.alt ?? ""} />;
   },
 }));
 
@@ -54,6 +66,26 @@ describe("Team Page", () => {
     (getStrapiMediaUrl as jest.Mock).mockImplementation((url?: string) =>
       url ? "https://cms.example.com" + url : undefined,
     );
+  });
+
+  test("exports canonical SEO metadata", () => {
+    expect(generateMetadata()).toMatchObject({
+      title: "Our Team",
+      alternates: { canonical: "/team" },
+    });
+  });
+
+  test("generates profile params from member slugs or names", async () => {
+    (getTeamMembers as jest.Mock).mockResolvedValue([
+      ...mockMembers,
+      { ...mockMembers[0], slug: "custom-profile" },
+    ]);
+
+    await expect(generateStaticParams()).resolves.toEqual([
+      { id: "john-smith" },
+      { id: "jane-doe" },
+      { id: "custom-profile" },
+    ]);
   });
 
   test("renders the main heading", async () => {
@@ -128,7 +160,7 @@ describe("Team Page", () => {
     ).toBeInTheDocument();
   });
 
-  test("generates dynamic profile links using documentId", async () => {
+  test("generates readable profile links from member names", async () => {
     const page = await TeamPage();
 
     render(page);
@@ -141,8 +173,8 @@ describe("Team Page", () => {
       name: /Jane Doe/,
     });
 
-    expect(johnCard).toHaveAttribute("href", "/team/member-001");
-    expect(janeCard).toHaveAttribute("href", "/team/member-002");
+    expect(johnCard).toHaveAttribute("href", "/team/john-smith");
+    expect(janeCard).toHaveAttribute("href", "/team/jane-doe");
   });
 
   test("converts Strapi profile image URL", async () => {
@@ -168,7 +200,11 @@ describe("Team Page", () => {
       name: /Jane Doe/,
     });
 
-    expect(within(janeCard).getByText("👤")).toBeInTheDocument();
+    expect(
+      within(janeCard).getByRole("img", {
+        name: "Team member placeholder",
+      }),
+    ).toBeInTheDocument();
   });
 
   test("renders contact CTA and correct destination", async () => {

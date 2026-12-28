@@ -1,13 +1,23 @@
 import { render, screen } from "@testing-library/react";
 
-import Page, { TeamMemberDetails } from "@/app/team/[id]/page";
+import Page, {
+  generateMetadata,
+  generateStaticParams,
+} from "@/app/team/[id]/page";
 
-import { getTeamMemberById, getStrapiMediaUrl } from "@/lib/strapi";
+import { EMPTY_CONTENT_SLUG } from "@/lib/constants";
+import { getTeamMemberBySlug, getTeamMembers } from "@/lib/services/team";
+import { getStrapiMediaUrl } from "@/lib/services/media";
+import { notFound } from "next/navigation";
 
 import { Suspense } from "react";
 
-jest.mock("@/lib/strapi", () => ({
-  getTeamMemberById: jest.fn(),
+jest.mock("@/lib/services/team", () => ({
+  getTeamMemberBySlug: jest.fn(),
+  getTeamMembers: jest.fn(),
+}));
+
+jest.mock("@/lib/services/media", () => ({
   getStrapiMediaUrl: jest.fn(),
 }));
 
@@ -26,8 +36,13 @@ jest.mock("next/image", () => ({
       sizes?: string;
     },
   ) => {
-    const { fill, unoptimized, sizes, ...imageProps } = props;
-    return <img {...imageProps} />;
+    const imageProps = Object.fromEntries(
+      Object.entries(props).filter(
+        ([key]) => !["fill", "unoptimized", "sizes"].includes(key),
+      ),
+    );
+    // eslint-disable-next-line @next/next/no-img-element -- stand-in for next/image in this unit test.
+    return <img {...imageProps} alt={props.alt ?? ""} />;
   },
 }));
 
@@ -42,15 +57,100 @@ const mockMember = {
   },
 };
 
+type TeamMemberPageProps = {
+  params: Promise<{ id: string }>;
+};
+
+async function getTeamMemberDetails(id = "1") {
+  const page = Page({ params: Promise.resolve({ id }) });
+  const details = page.props
+    .children as React.ReactElement<TeamMemberPageProps>;
+  const Details = details.type as (
+    props: TeamMemberPageProps,
+  ) => Promise<React.ReactElement>;
+
+  return Details({ params: Promise.resolve({ id }) });
+}
+
 describe("Team Member Detail Page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    (getTeamMemberById as jest.Mock).mockResolvedValue(mockMember);
+    (getTeamMemberBySlug as jest.Mock).mockResolvedValue(mockMember);
+    (getTeamMembers as jest.Mock).mockResolvedValue([mockMember]);
 
     (getStrapiMediaUrl as jest.Mock).mockReturnValue(
       "https://cms.example.com/uploads/john.png",
     );
+  });
+
+  describe("generateStaticParams", () => {
+    test("returns the empty-content route when no members exist", async () => {
+      (getTeamMembers as jest.Mock).mockResolvedValue([]);
+
+      await expect(generateStaticParams()).resolves.toEqual([
+        { id: EMPTY_CONTENT_SLUG },
+      ]);
+    });
+
+    test("uses member slugs or slugified names", async () => {
+      (getTeamMembers as jest.Mock).mockResolvedValue([
+        mockMember,
+        { ...mockMember, name: "Jane Doe", slug: "jane-profile" },
+      ]);
+
+      await expect(generateStaticParams()).resolves.toEqual([
+        { id: "john-smith" },
+        { id: "jane-profile" },
+      ]);
+    });
+  });
+
+  describe("generateMetadata", () => {
+    test("returns no-index metadata for the empty-content slug", async () => {
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ id: EMPTY_CONTENT_SLUG }),
+        }),
+      ).resolves.toMatchObject({
+        title: "Team Member Not Found",
+        robots: { index: false, follow: false },
+      });
+
+      expect(getTeamMemberBySlug).not.toHaveBeenCalled();
+    });
+
+    test("returns no-index metadata when the member is missing", async () => {
+      (getTeamMemberBySlug as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ id: "missing-member" }),
+        }),
+      ).resolves.toMatchObject({
+        title: "Team Member Not Found",
+        robots: { index: false, follow: false },
+      });
+    });
+
+    test("returns canonical metadata for a found member", async () => {
+      await expect(
+        generateMetadata({ params: Promise.resolve({ id: "john smith" }) }),
+      ).resolves.toMatchObject({
+        title: mockMember.name,
+        description: mockMember.bio,
+        alternates: { canonical: "/team/john%20smith" },
+      });
+    });
+  });
+
+  test("calls notFound for the empty-content member slug", async () => {
+    await expect(getTeamMemberDetails(EMPTY_CONTENT_SLUG)).rejects.toThrow(
+      "NEXT_NOT_FOUND",
+    );
+
+    expect(notFound).toHaveBeenCalledTimes(1);
+    expect(getTeamMemberBySlug).not.toHaveBeenCalled();
   });
 
   test("renders the page with Suspense", () => {
@@ -74,18 +174,14 @@ describe("Team Member Detail Page", () => {
   });
 
   test("fetches team member using route ID", async () => {
-    await TeamMemberDetails({
-      params: Promise.resolve({ id: "1" }),
-    });
+    await getTeamMemberDetails();
 
-    expect(getTeamMemberById).toHaveBeenCalledWith("1");
-    expect(getTeamMemberById).toHaveBeenCalledTimes(1);
+    expect(getTeamMemberBySlug).toHaveBeenCalledWith("1");
+    expect(getTeamMemberBySlug).toHaveBeenCalledTimes(1);
   });
 
   test("renders team member name and designation", async () => {
-    const page = await TeamMemberDetails({
-      params: Promise.resolve({ id: "1" }),
-    });
+    const page = await getTeamMemberDetails();
 
     render(page);
 
@@ -99,9 +195,7 @@ describe("Team Member Detail Page", () => {
   });
 
   test("renders team member biography", async () => {
-    const page = await TeamMemberDetails({
-      params: Promise.resolve({ id: "1" }),
-    });
+    const page = await getTeamMemberDetails();
 
     render(page);
 
@@ -111,9 +205,7 @@ describe("Team Member Detail Page", () => {
   });
 
   test("converts the Strapi profile image URL", async () => {
-    const page = await TeamMemberDetails({
-      params: Promise.resolve({ id: "1" }),
-    });
+    const page = await getTeamMemberDetails();
 
     render(page);
 
@@ -131,13 +223,11 @@ describe("Team Member Detail Page", () => {
       photo: null,
     };
 
-    (getTeamMemberById as jest.Mock).mockResolvedValue(memberWithoutPhoto);
+    (getTeamMemberBySlug as jest.Mock).mockResolvedValue(memberWithoutPhoto);
 
     (getStrapiMediaUrl as jest.Mock).mockReturnValue(undefined);
 
-    const page = await TeamMemberDetails({
-      params: Promise.resolve({ id: "1" }),
-    });
+    const page = await getTeamMemberDetails();
 
     render(page);
 
@@ -146,19 +236,13 @@ describe("Team Member Detail Page", () => {
   });
 
   test("calls notFound when team member does not exist", async () => {
-    (getTeamMemberById as jest.Mock).mockResolvedValue(null);
+    (getTeamMemberBySlug as jest.Mock).mockResolvedValue(null);
 
-    await expect(
-      TeamMemberDetails({
-        params: Promise.resolve({ id: "999" }),
-      }),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(getTeamMemberDetails("999")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   test("renders Back to Team navigation link", async () => {
-    const page = await TeamMemberDetails({
-      params: Promise.resolve({ id: "1" }),
-    });
+    const page = await getTeamMemberDetails();
 
     render(page);
 
@@ -170,9 +254,7 @@ describe("Team Member Detail Page", () => {
   });
 
   test("renders Get in Touch navigation link", async () => {
-    const page = await TeamMemberDetails({
-      params: Promise.resolve({ id: "1" }),
-    });
+    const page = await getTeamMemberDetails();
 
     render(page);
 
@@ -183,9 +265,7 @@ describe("Team Member Detail Page", () => {
   });
 
   test("renders bottom team navigation link", async () => {
-    const page = await TeamMemberDetails({
-      params: Promise.resolve({ id: "1" }),
-    });
+    const page = await getTeamMemberDetails();
 
     render(page);
 

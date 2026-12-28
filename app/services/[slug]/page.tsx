@@ -1,30 +1,68 @@
-import { Suspense } from "react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getServiceBySlug, getStrapiMediaUrl } from "@/lib/strapi";
+import BackLink from "@/components/ui/BackLink";
+import Badge from "@/components/ui/Badge";
+import CTABanner from "@/components/ui/CTABanner";
+import PageShell from "@/components/ui/PageShell";
+import { EMPTY_CONTENT_SLUG, ROUTES } from "@/lib/constants";
+import { getStrapiMediaUrl } from "@/lib/services/media";
+import { getServiceBySlug, getServices } from "@/lib/services/services";
+
+export const instant = false;
+export const ensureStatic = "navigation";
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export default function Page({ params }: Props) {
-  return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-gray-50 px-6 py-20 text-center text-gray-600 dark:bg-gray-950 dark:text-gray-300">
-          <p className="animate-pulse text-lg">Loading service...</p>
-        </main>
-      }
-    >
-      <ServiceDetails params={params} />
-    </Suspense>
-  );
+type Service = NonNullable<Awaited<ReturnType<typeof getServiceBySlug>>>;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  if (slug === EMPTY_CONTENT_SLUG) {
+    return {
+      title: "Service Not Found",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const service = await getServiceBySlug(slug);
+
+  if (!service) {
+    return {
+      title: "Service Not Found",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  return {
+    title: service.title,
+    description: service.description,
+    alternates: { canonical: ROUTES.service(encodeURIComponent(slug)) },
+  };
 }
 
-export async function ServiceDetails({ params }: Props) {
+export async function generateStaticParams() {
+  const services = await getServices();
+
+  if (services.length === 0) {
+    return [{ slug: EMPTY_CONTENT_SLUG }];
+  }
+
+  return services
+    .filter((service) => Boolean(service.slug))
+    .map((service) => ({ slug: service.slug }));
+}
+
+export default async function Page({ params }: Props) {
   const { slug } = await params;
+
+  if (slug === EMPTY_CONTENT_SLUG) {
+    notFound();
+  }
 
   const service = await getServiceBySlug(slug);
 
@@ -32,104 +70,85 @@ export async function ServiceDetails({ params }: Props) {
     notFound();
   }
 
+  return <ServiceDetails service={service} />;
+}
+
+function ServiceDetails({ service }: { service: Service }) {
   const imageUrl = getStrapiMediaUrl(service.image?.[0]?.url);
 
   return (
-    <main className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-white">
+    <PageShell>
       <section className="mx-auto max-w-6xl px-6 py-12 md:py-20">
-        {/* Back navigation */}
-        <Link
-          href="/services"
-          className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-blue-500 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-blue-400 dark:hover:text-blue-400"
-        >
-          ← Back to Services
-        </Link>
+        <BackLink href={ROUTES.services}>Back to Services</BackLink>
 
-        {/* Service card */}
-        <div className="mt-10 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-          {/* Service image */}
+        <div className="mt-10 overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
           {imageUrl ? (
-            <div className="relative aspect-[16/7] w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
+            <div className="relative aspect-[16/7] w-full overflow-hidden bg-surface-muted">
               <Image
                 src={imageUrl}
                 alt={service.title}
                 fill
-                unoptimized
                 sizes="(max-width: 768px) 100vw, 1152px"
                 className="object-cover"
                 priority
               />
             </div>
           ) : (
-            <div className="flex aspect-[16/5] items-center justify-center bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-950 dark:to-indigo-950">
-              <span className="text-3xl font-bold text-blue-600 dark:text-blue-300">
+            <div className="flex aspect-[16/5] items-center justify-center bg-gradient-to-br from-primary/10 to-primary/20">
+              <span className="text-3xl font-bold text-primary">
                 {service.title}
               </span>
             </div>
           )}
 
-          {/* Service information */}
           <div className="grid grid-cols-1 gap-10 p-6 md:grid-cols-[1fr_auto] md:p-12">
             <div>
-              <span className="inline-block rounded-full bg-blue-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                Our Service
-              </span>
+              <Badge size="xs">Our Service</Badge>
 
-              <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-gray-900 md:text-5xl dark:text-white">
+              <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground md:text-5xl">
                 {service.title}
               </h1>
 
-              <div className="my-6 h-1 w-16 rounded-full bg-blue-600 dark:bg-blue-400" />
+              <div className="my-6 h-1 w-16 rounded-full bg-primary" />
 
-              <p className="whitespace-pre-line text-base leading-8 text-gray-600 md:text-lg dark:text-gray-300">
+              <p className="whitespace-pre-line text-base leading-8 text-foreground-secondary md:text-lg">
                 {service.description}
               </p>
             </div>
 
-            {/* Pricing */}
-            <div className="h-fit rounded-2xl border border-blue-100 bg-blue-50 p-6 md:min-w-64 dark:border-blue-900 dark:bg-blue-950/40">
-              <p className="text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+            <div className="h-fit rounded-2xl border border-primary/20 bg-primary/5 p-6 md:min-w-64">
+              <p className="text-sm font-semibold uppercase tracking-wider text-primary">
                 Pricing
               </p>
 
-              <p className="mt-3 text-2xl font-extrabold text-gray-900 dark:text-white">
+              <p className="mt-3 text-2xl font-extrabold text-foreground">
                 {service.price}
               </p>
 
-              <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+              <p className="mt-2 text-sm text-foreground-secondary">
                 Contact us for a customized quote.
               </p>
 
               <Link
-                href="/contact"
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-6 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400"
+                href={ROUTES.contact}
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground transition hover:-translate-y-0.5 hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-surface"
               >
-                Get a Quote
-                <span>→</span>
+                Get a Quote <span aria-hidden="true">→</span>
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Bottom CTA */}
-        <div className="mt-12 rounded-3xl bg-gradient-to-r from-blue-700 to-indigo-700 px-6 py-12 text-center text-white md:px-12">
-          <h2 className="text-2xl font-bold md:text-3xl">
-            Ready to get started?
-          </h2>
-
-          <p className="mx-auto mt-4 max-w-2xl text-blue-100">
-            Let&apos;s discuss your requirements and find the right solution for
-            your business.
-          </p>
-
-          <Link
-            href="/contact"
-            className="mt-7 inline-flex rounded-full bg-white px-8 py-3 font-semibold text-blue-700 transition hover:-translate-y-1 hover:bg-blue-50"
-          >
-            Contact Our Team
-          </Link>
-        </div>
+        <section className="mt-12">
+          <CTABanner
+            title="Ready to get started?"
+            description="Let's discuss your requirements and find the right solution for your business."
+            href={ROUTES.contact}
+            label="Contact Our Team"
+            className="px-6 py-12 md:px-12"
+          />
+        </section>
       </section>
-    </main>
+    </PageShell>
   );
 }

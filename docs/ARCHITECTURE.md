@@ -26,7 +26,6 @@ flowchart TD
         Helpers["Strapi Data Fetching Helpers"]
         ContactAPI["Contact API Route"]
         Validation["Zod Validation"]
-        SWR["SWR - Blog Revalidation"]
     end
 
     subgraph Backend["Backend - Strapi"]
@@ -40,7 +39,6 @@ flowchart TD
     User <--> UI
     UI --> Pages
     Pages --> Helpers
-    Pages --> SWR
     Helpers <--> REST
     User --> ContactAPI
     ContactAPI --> Validation
@@ -61,36 +59,21 @@ The frontend is built using Next.js App Router.
 - Handle dynamic routing.
 - Provide loading and error states.
 - Validate user input.
-- Manage client-side data revalidation where required.
 - Support light and dark themes.
 
 ### Application structure
 
 ```text
-app/
-├── about/
-├── api/
-│   ├── blogs/
-│   └── contact/
-├── blog/
-│   └── [slug]/
-├── services/
-│   └── [slug]/
-├── team/
-├── globals.css
-├── layout.tsx
-└── page.tsx
-
-components/
-├── layout/
-├── sections/
-└── ui/
-
+app/                 # Pages, route handlers, layouts and error/loading states
+components/          # Blog, navigation, service, theme and ui/ components
 lib/
-├── schemas/
-│   └── contactSchema.ts
-├── strapi.ts
-└── types.ts
+  schemas/           # Contact and Strapi response validation
+  services/          # Blog, contact, media, service and team data access
+  strapi/client.ts   # Strapi transport and response validation
+  utils/             # Shared helpers
+scripts/             # Seeded CMS and CI build wrapper
+e2e/                 # Playwright smoke tests
+__tests__/           # Jest and TypeScript tests
 ```
 
 ### Routing strategy
@@ -141,7 +124,7 @@ The base URL is configured using an environment variable:
 STRAPI_URL=https://your-strapi-service.onrender.com
 ```
 
-The application uses reusable helpers in `lib/strapi.ts` to centralize API communication.
+Domain data access lives in `lib/services/`; the low-level HTTP transport and response validation live in `lib/strapi/client.ts`.
 
 ### Example API endpoints
 
@@ -149,10 +132,10 @@ The application uses reusable helpers in `lib/strapi.ts` to centralize API commu
 GET  /api/services?populate=image
 GET  /api/services?filters[slug][$eq]=web-development&populate=image
 
-GET  /api/blogs?populate=*
-GET  /api/blogs?filters[slug][$eq]=example-blog&populate=*
+GET  /api/blogs?populate=coverImage&sort=publishedAt:desc
+GET  /api/blogs?filters[slug][$eq]=example-blog&populate=coverImage
 
-GET  /api/team-members?populate=*
+GET  /api/team-members?populate=photo&sort=name:asc
 
 POST /api/contact-messages
 ```
@@ -181,52 +164,22 @@ sequenceDiagram
 
 ## 6. Rendering and Data Revalidation Strategy
 
-The application uses Next.js rendering and caching capabilities depending on the page requirements.
+The application uses Next.js Cache Components for CMS-backed data. Blog,
+service, and team data helpers use the shared `STRAPI_CACHE` policy: stale and
+revalidate after 60 seconds, expire after one hour.
 
 | Page / Feature  | Strategy                                             |
 | --------------- | ---------------------------------------------------- |
-| Home            | Static rendering where configured                    |
-| About           | Static rendering where configured                    |
-| Services        | Static rendering where configured                    |
-| Service details | Dynamic route with CMS data                          |
-| Blog listing    | Server-rendered data with SWR revalidation           |
-| Blog details    | Static generation with revalidation where configured |
+| Home            | Cached CMS data rendered through a Server Component  |
+| About           | Static page                                          |
+| Services        | Cached CMS listing                                   |
+| Service details | Static params from CMS with cached detail data       |
+| Blog listing    | `getBlogs()` in a Server Component; GET-based search |
+| Blog details    | Static params from CMS with cached detail data       |
 | Contact form    | Client interaction through a Next.js API route       |
 
-### Static generation
-
-Static pages are generated during the production build when their data is available.
-
-This reduces the need to fetch the same content for every visitor.
-
-### Incremental Static Regeneration
-
-Where configured, Next.js revalidates cached data after the specified interval.
-
-For example, a Strapi fetch can use:
-
-```typescript
-fetch(url, {
-  next: {
-    revalidate: 60,
-  },
-});
-```
-
-This allows content to be refreshed without rebuilding the entire application.
-
-### SWR
-
-The blog listing uses SWR for client-side revalidation.
-
-The current configuration refreshes blog data periodically and revalidates when the browser window regains focus.
-
-```typescript
-useSWR("/api/blogs", fetcher, {
-  refreshInterval: 60000,
-  revalidateOnFocus: true,
-});
-```
+The blog listing does not use SWR or client-side polling. Search submits a GET
+form with the `q` query parameter, and the server filters the fetched list.
 
 ## 7. Contact Form Architecture
 
@@ -365,11 +318,32 @@ flowchart TD
 The CI workflow performs:
 
 1. Dependency installation.
-2. Prettier formatting checks.
-3. ESLint checks.
-4. TypeScript validation.
-5. Jest tests with coverage.
-6. Production build verification.
+2. Production dependency audit.
+3. Prettier formatting checks.
+4. ESLint checks.
+5. TypeScript validation.
+6. Jest tests with coverage.
+7. Playwright smoke test against the seeded local CMS.
+8. Production URL validation on pushes to `main`.
+9. Build verification against the seeded local CMS.
+
+Dependabot checks npm dependencies and GitHub Actions weekly.
+
+The ordinary `npm run build` requires a reachable Strapi CMS because static
+route params and the sitemap read CMS content. CI uses `npm run build:ci`, which
+starts a local seeded CMS and does not need production secrets. On pushes to
+`main`, CI validates the production `STRAPI_URL` before that isolated build.
+
+### CMS failure policy
+
+`lib/strapi/client.ts` is the single transport boundary: it validates the CMS
+URL and response schema, applies a 10-second timeout through JSON body reading,
+and raises typed configuration, unavailable, or upstream errors. A production
+build fails on unavailable or malformed CMS data instead of publishing a
+partial site. At runtime, page failures flow to the nearest Next.js error
+boundary; API routes map unavailable/configuration failures to 503 and upstream
+failures to 502. Empty collections render their empty state. Missing individual
+blog, service, or team records call `notFound()` and return 404.
 
 ### Continuous Deployment
 
@@ -385,9 +359,19 @@ Environment-specific values should not be hardcoded.
 
 ```env
 STRAPI_URL=https://your-strapi-service.onrender.com
+STRAPI_API_TOKEN=your-strapi-api-token
+NEXT_SITE_URL=https://your-site.example
+SITE_URL=https://your-site.example
+ALLOWED_ORIGINS=https://your-site.example
+UPSTASH_REDIS_REST_URL=https://your-upstash-redis-url
+UPSTASH_REDIS_REST_TOKEN=your-upstash-redis-token
 ```
 
-Configure production environment variables through Vercel.
+These variables are documented with placeholders in `.env.example`. Configure
+production values through Vercel. `STRAPI_URL` is needed during the ordinary
+production build for CMS-backed static route params and the sitemap;
+`STRAPI_API_TOKEN` and the Upstash values are needed by the contact endpoint at
+runtime. `SITE_URL` and `ALLOWED_ORIGINS` configure its request-origin check.
 
 ### Backend
 
@@ -403,8 +387,8 @@ Never commit credentials or API tokens to GitHub.
 - Keep sensitive environment variables server-side.
 - Do not expose private Strapi API tokens to browser code.
 - Configure appropriate Strapi API permissions.
-- Restrict cross-origin access using CORS configuration.
-- Avoid logging sensitive user-submitted information.
+- The contact API checks request origins against its configured allowlist; this is not a general CORS or preflight policy.
+- The API logs operational errors. It does not explicitly log contact fields, but Strapi stores submissions and hosting/runtime logs are separate concerns.
 - Use HTTPS for production communication.
 
 ## 13. Deployment and Maintenance

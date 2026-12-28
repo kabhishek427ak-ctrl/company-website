@@ -1,21 +1,45 @@
-import LiveBlogFeed from "@/components/LiveBlogFeed";
+import type { Metadata } from "next";
 
-export default function Blog() {
+import BlogList from "@/components/BlogList";
+import Badge from "@/components/ui/Badge";
+import PageShell from "@/components/ui/PageShell";
+import { ROUTES } from "@/lib/constants";
+import { getBlogs } from "@/lib/services/blogs";
+
+export function generateMetadata(): Metadata {
+  return {
+    title: "Blog",
+    description:
+      "Explore our latest articles, industry insights, tutorials, and ideas.",
+    alternates: { canonical: ROUTES.blog },
+  };
+}
+
+type BlogPageProps = {
+  searchParams?: Promise<{
+    q?: string | string[] | undefined;
+  }>;
+};
+
+export default async function Blog({ searchParams }: BlogPageProps = {}) {
+  const blogs = await getBlogs();
+  const queryParam = (await searchParams)?.q;
+  const query = Array.isArray(queryParam)
+    ? (queryParam[0] ?? "")
+    : (queryParam ?? "");
+
   return (
-    <main className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-white">
+    <PageShell>
       {/* Blog Header */}
-      <section className="border-b border-gray-200 bg-white px-6 py-16 text-center dark:border-gray-800 dark:bg-gray-900 md:py-20">
+      <section className="border-b border-border bg-surface px-6 py-16 text-center md:py-20">
         <div className="mx-auto max-w-3xl">
-          <span className="inline-block rounded-full bg-blue-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-            Our Blog
-          </span>
+          <Badge size="xs">Our Blog</Badge>
 
-          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-gray-900 md:text-5xl dark:text-white">
-            Insights &{" "}
-            <span className="text-blue-600 dark:text-blue-400">Ideas</span>
+          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">
+            Insights & <span className="text-primary">Ideas</span>
           </h1>
 
-          <p className="mt-5 text-base leading-7 text-gray-600 md:text-lg dark:text-gray-300">
+          <p className="mt-5 text-base leading-7 text-foreground-secondary md:text-lg">
             Explore our latest articles, industry insights, tutorials, and ideas
             to help you stay ahead in the digital world.
           </p>
@@ -25,16 +49,17 @@ export default function Blog() {
       {/* Blog Feed */}
       <section className="mx-auto max-w-7xl px-6 py-14 md:py-20">
         <div className="mb-10">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h2 className="text-2xl font-bold text-foreground">
             Latest Articles
           </h2>
-          <p className="mt-2 text-gray-600 dark:text-gray-400">
+
+          <p className="mt-2 text-foreground-secondary">
             Discover our latest thoughts and updates.
           </p>
         </div>
 
-        <LiveBlogFeed />
+        <BlogList blogs={blogs} query={query} />
       </section>
-    </main>
+    </PageShell>
   );
 }

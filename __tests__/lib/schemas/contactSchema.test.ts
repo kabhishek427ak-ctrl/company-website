@@ -14,6 +14,15 @@ describe("contactSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("accepts an empty honeypot field", () => {
+    const result = contactSchema.safeParse({
+      ...validData,
+      website: "",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
   it("rejects an empty name", () => {
     const result = contactSchema.safeParse({
       ...validData,

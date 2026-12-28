@@ -73,7 +73,7 @@ describe("Navbar component", () => {
     render(<Navbar />);
 
     const contactLinks = screen.getAllByRole("link", {
-      name: "Contact Us →",
+      name: "Contact Us",
     });
 
     expect(contactLinks).toHaveLength(1);
@@ -94,7 +94,7 @@ describe("Navbar component", () => {
     render(<Navbar />);
 
     expect(screen.getByRole("link", { name: "Home" })).toHaveClass(
-      "text-blue-600",
+      "text-primary",
     );
   });
 
@@ -104,7 +104,7 @@ describe("Navbar component", () => {
     render(<Navbar />);
 
     expect(screen.getByRole("link", { name: "About" })).toHaveClass(
-      "text-blue-600",
+      "text-primary",
     );
   });
 
@@ -114,7 +114,7 @@ describe("Navbar component", () => {
     render(<Navbar />);
 
     expect(screen.getByRole("link", { name: "Services" })).toHaveClass(
-      "text-blue-600",
+      "text-primary",
     );
   });
 
@@ -124,7 +124,7 @@ describe("Navbar component", () => {
     render(<Navbar />);
 
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveClass(
-      "text-blue-600",
+      "text-primary",
     );
   });
 
@@ -188,7 +188,7 @@ describe("Navbar component", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
 
     const contactLinks = screen.getAllByRole("link", {
-      name: "Contact Us →",
+      name: "Contact Us",
     });
 
     fireEvent.click(contactLinks[1]);

@@ -23,7 +23,7 @@ describe("ThemeToggle component", () => {
     render(<ThemeToggle />);
 
     expect(
-      await screen.findByRole("button", { name: "Toggle dark mode" }),
+      await screen.findByRole("button", { name: "Switch to dark mode" }),
     ).toBeInTheDocument();
   });
 
@@ -31,7 +31,7 @@ describe("ThemeToggle component", () => {
     render(<ThemeToggle />);
 
     expect(
-      await screen.findByRole("button", { name: "Toggle dark mode" }),
+      await screen.findByRole("button", { name: "Switch to dark mode" }),
     ).toHaveTextContent("Dark Mode");
   });
 
@@ -44,7 +44,7 @@ describe("ThemeToggle component", () => {
     render(<ThemeToggle />);
 
     expect(
-      await screen.findByRole("button", { name: "Toggle dark mode" }),
+      await screen.findByRole("button", { name: "Switch to light mode" }),
     ).toHaveTextContent("Light Mode");
   });
 
@@ -54,7 +54,7 @@ describe("ThemeToggle component", () => {
     render(<ThemeToggle />);
 
     const button = await screen.findByRole("button", {
-      name: "Toggle dark mode",
+      name: "Switch to dark mode",
     });
 
     await user.click(button);
@@ -73,7 +73,7 @@ describe("ThemeToggle component", () => {
     render(<ThemeToggle />);
 
     const button = await screen.findByRole("button", {
-      name: "Toggle dark mode",
+      name: "Switch to light mode",
     });
 
     await user.click(button);
@@ -85,7 +85,7 @@ describe("ThemeToggle component", () => {
     render(<ThemeToggle />);
 
     expect(
-      await screen.findByRole("button", { name: "Toggle dark mode" }),
+      await screen.findByRole("button", { name: "Switch to dark mode" }),
     ).toHaveAttribute("type", "button");
   });
 
@@ -93,7 +93,7 @@ describe("ThemeToggle component", () => {
     render(<ThemeToggle />);
 
     expect(
-      await screen.findByRole("button", { name: "Toggle dark mode" }),
+      await screen.findByRole("button", { name: "Switch to dark mode" }),
     ).toBeInTheDocument();
   });
 });

@@ -1,14 +1,29 @@
+import BlogCardSkeleton from "@/components/BlogCardSkeleton";
+
 export default function BlogLoading() {
   return (
     <main
       aria-busy="true"
-      className="flex justify-center items-center min-h-[300px] min-h-screen bg-gray-50 px-6 py-16 dark:bg-gray-950"
+      className="flex min-h-screen items-center justify-center bg-background px-6 py-16"
     >
-      <p role="status" className="sr-only animate-pulse">
-        Loading blogs...
-      </p>
+      <div className="w-full max-w-7xl">
+        <p role="status" className="sr-only animate-pulse">
+          Loading blogs...
+        </p>
 
-      {/* Keep your existing heading and BlogCardSkeleton grid here */}
+        {/* Blog heading skeleton */}
+        <div className="mb-10 space-y-3">
+          <div className="mx-auto h-9 w-56 animate-pulse rounded bg-surface-muted" />
+          <div className="mx-auto h-4 w-80 max-w-full animate-pulse rounded bg-surface-muted" />
+        </div>
+
+        {/* Blog cards skeleton */}
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <BlogCardSkeleton key={index} />
+          ))}
+        </div>
+      </div>
     </main>
   );
 }

@@ -32,6 +32,7 @@ export type BlogPost = {
 export type TeamMember = {
   id: number;
   documentId: string;
+  slug?: string;
   name: string;
   designation: string;
   bio: string;

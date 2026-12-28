@@ -21,10 +21,25 @@ const config: Config = {
     "components/**/*.{ts,tsx}",
     "lib/**/*.{ts,tsx}",
     "!**/*.d.ts",
+    "!lib/types.ts",
     "!**/node_modules/**",
   ],
 
-  testPathIgnorePatterns: ["/node_modules/", "/\\.next/", "\\.test-d\\.ts$"],
+  coverageThreshold: {
+    global: {
+      branches: 90,
+      functions: 95,
+      lines: 95,
+      statements: 95,
+    },
+  },
+
+  testPathIgnorePatterns: [
+    "/node_modules/",
+    "/\\.next/",
+    "/e2e/",
+    "\\.test-d\\.ts$",
+  ],
 };
 
 export default createJestConfig(config);

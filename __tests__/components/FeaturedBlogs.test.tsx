@@ -1,10 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import FeaturedBlogs from "@/components/FeaturedBlogs";
 
-import { getFeaturedBlogs, getStrapiMediaUrl } from "@/lib/strapi";
+import { getFeaturedBlogs } from "@/lib/services/blogs";
+import { getStrapiMediaUrl } from "@/lib/services/media";
 
-jest.mock("@/lib/strapi", () => ({
+jest.mock("@/lib/services/blogs", () => ({
   getFeaturedBlogs: jest.fn(),
+}));
+
+jest.mock("@/lib/services/media", () => ({
   getStrapiMediaUrl: jest.fn(),
 }));
 

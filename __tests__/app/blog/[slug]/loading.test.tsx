@@ -62,7 +62,7 @@ describe("BlogDetailsLoading", () => {
     );
 
     expect(contentCard).toBeInTheDocument();
-    expect(contentCard).toHaveClass("bg-white", "dark:bg-gray-900");
+    expect(contentCard).toHaveClass("bg-surface");
   });
 
   it("renders animated skeleton elements", () => {
@@ -72,9 +72,9 @@ describe("BlogDetailsLoading", () => {
       container.querySelector("article.animate-pulse"),
     ).toBeInTheDocument();
 
-    expect(container.querySelectorAll(".bg-gray-200").length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      container.querySelectorAll(".bg-surface-muted").length,
+    ).toBeGreaterThan(0);
   });
 
   it("renders the bottom navigation placeholder", () => {

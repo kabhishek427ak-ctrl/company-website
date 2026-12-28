@@ -23,7 +23,9 @@ describe("Services Error Component", () => {
   test("displays the error message", () => {
     render(<ServicesError error={mockError} reset={mockReset} />);
 
-    expect(screen.getByText("Failed to load services")).toBeInTheDocument();
+    expect(
+      screen.getByText("We couldn't load the services. Please try again."),
+    ).toBeInTheDocument();
   });
 
   test("renders the Try Again button", () => {

@@ -16,6 +16,10 @@ export const contactSchema = z.object({
     .trim()
     .min(10, "Message must contain at least 10 characters")
     .max(2000, "Message cannot exceed 2000 characters"),
+
+  // This field is intentionally hidden from users and is handled as a
+  // honeypot by the contact route.
+  website: z.string().trim().max(200).optional().default(""),
 });
 
 export type ContactFormData = z.infer<typeof contactSchema>;
