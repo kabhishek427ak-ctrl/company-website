@@ -1,21 +1,12 @@
-import { render, screen, fireEvent } from "@testing-library/react";
-import About from "@/app/about/page";
-import { useRouter } from "next/navigation";
-
-const mockPush = jest.fn();
-const mockBack = jest.fn();
-
-jest.mock("next/navigation", () => ({
-  useRouter: jest.fn(),
-}));
+import { render, screen } from "@testing-library/react";
+import About, { metadata } from "@/app/about/page";
 
 describe("About Page", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-
-    (useRouter as jest.Mock).mockReturnValue({
-      push: mockPush,
-      back: mockBack,
+  test("exports the expected metadata", () => {
+    expect(metadata).toEqual({
+      title: "About Us",
+      description:
+        "Learn more about Company Website and our approach to digital solutions.",
     });
   });
 
@@ -52,12 +43,13 @@ describe("About Page", () => {
     ).toHaveAttribute("href", "/team");
   });
 
-  test("navigates to contact page when Contact Us is clicked", () => {
+  test("renders a Contact Us link", () => {
     render(<About />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Contact Us" }));
-
-    expect(mockPush).toHaveBeenCalledWith("/contact");
+    expect(screen.getByRole("link", { name: "Contact Us" })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
   });
 
   test("renders company introduction section", () => {
@@ -132,19 +124,21 @@ describe("About Page", () => {
     ).toBeInTheDocument();
   });
 
-  test("navigates to contact page when Get In Touch is clicked", () => {
+  test("renders a Get In Touch link", () => {
     render(<About />);
 
-    fireEvent.click(screen.getByRole("button", { name: /get in touch/i }));
-
-    expect(mockPush).toHaveBeenCalledWith("/contact");
+    expect(screen.getByRole("link", { name: /get in touch/i })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
   });
 
-  test("navigates back when Go Back is clicked", () => {
+  test("renders a Back to Home link", () => {
     render(<About />);
 
-    fireEvent.click(screen.getByRole("button", { name: /go back/i }));
-
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: /back to home/i })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 });

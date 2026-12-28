@@ -1,34 +1,38 @@
 import BlogCard from "@/components/BlogCard";
 import Link from "next/link";
 
-import { getFeaturedBlogs, getStrapiMediaUrl } from "@/lib/strapi";
+import { ROUTES } from "@/lib/constants";
+import { getFeaturedBlogs } from "@/lib/services/blogs";
+import { getStrapiMediaUrl } from "@/lib/services/media";
 
 export default async function FeaturedBlogs() {
   const blogs = await getFeaturedBlogs();
 
   return (
-    <section className="max-w-7xl mx-auto px-6 py-16">
-      <div className="flex justify-between items-center mb-8">
+    <section className="mx-auto max-w-7xl px-6 py-16">
+      <div className="mb-8 flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-bold">Latest Articles</h2>
+          <h2 className="text-3xl font-bold text-foreground">
+            Latest Articles
+          </h2>
 
-          <p className="text-gray-600 mt-2">
+          <p className="mt-2 text-foreground-secondary">
             Explore our latest news and insights.
           </p>
         </div>
 
         <Link
-          href="/blog"
-          className="text-blue-600 font-semibold hover:underline"
+          href={ROUTES.blog}
+          className="font-semibold text-primary transition-colors hover:text-primary-hover hover:underline"
         >
           View All
         </Link>
       </div>
 
       {blogs.length === 0 ? (
-        <p>No featured articles available.</p>
+        <p className="text-foreground-muted">No featured articles available.</p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           {blogs.map((blog) => (
             <BlogCard
               key={blog.documentId}

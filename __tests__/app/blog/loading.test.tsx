@@ -25,9 +25,12 @@ describe("Blog Loading Component", () => {
 
     expect(container.firstChild).toHaveClass(
       "flex",
-      "justify-center",
       "items-center",
-      "min-h-[300px]",
+      "justify-center",
+      "min-h-screen",
+      "bg-background",
+      "px-6",
+      "py-16",
     );
   });
 

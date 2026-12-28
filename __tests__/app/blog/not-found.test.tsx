@@ -23,8 +23,6 @@ describe("Blog NotFound Component", () => {
 
   test("renders the not found message", () => {
     render(<NotFound />);
-    ``;
-
     expect(
       screen.getByText(
         "Sorry, the blog post you are looking for doesn't exist.",

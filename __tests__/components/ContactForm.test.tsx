@@ -15,6 +15,7 @@ describe("ContactForm", () => {
     email: "abhishek@example.com",
     subject: "Project inquiry",
     message: "I would like to know more about your services.",
+    website: "",
   };
 
   beforeEach(() => {
@@ -46,6 +47,7 @@ describe("ContactForm", () => {
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Subject")).toBeInTheDocument();
     expect(screen.getByLabelText("Message")).toBeInTheDocument();
+    expect(screen.getByLabelText("Website")).toBeInTheDocument();
 
     expect(
       screen.getByRole("button", { name: "Send Message" }),

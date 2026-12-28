@@ -4,5 +4,5 @@
     "noEmit": true,
     "strict": true
   },
-  "include": ["lib/types.ts", "tests/lib/types.test-d.ts"]
+  "include": ["lib/types.ts", "__tests__/lib/types.test-d.ts"]
 }

@@ -1,9 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import ServicesPage from "@/app/services/page";
-import { getServices, getStrapiMediaUrl } from "@/lib/strapi";
+import ServicesPage, { generateMetadata } from "@/app/services/page";
+import { getServices } from "@/lib/services/services";
+import { getStrapiMediaUrl } from "@/lib/services/media";
 
-jest.mock("@/lib/strapi", () => ({
+jest.mock("@/lib/services/services", () => ({
   getServices: jest.fn(),
+}));
+
+jest.mock("@/lib/services/media", () => ({
   getStrapiMediaUrl: jest.fn(),
 }));
 
@@ -37,6 +41,13 @@ jest.mock("@/components/ServiceCard", () => ({
 describe("Services Page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test("exports canonical SEO metadata", () => {
+    expect(generateMetadata()).toMatchObject({
+      title: "Services",
+      alternates: { canonical: "/services" },
+    });
   });
 
   test("renders the page heading", async () => {

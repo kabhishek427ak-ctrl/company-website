@@ -1,15 +1,20 @@
-export default function Footer() {
-  return (
-    <footer className="bg-gray-900 text-white py-8 px-6">
-      <div className="max-w-6xl mx-auto text-center">
-        <h2 className="text-xl font-bold">Company Website</h2>
+import { SITE } from "@/lib/constants";
+import { getCurrentYear } from "@/lib/utils/getCurrentYear";
 
-        <p className="mt-2 text-gray-400">
+export default async function Footer() {
+  const currentYear = await getCurrentYear();
+
+  return (
+    <footer className="border-t border-border bg-background-secondary px-6 py-8 text-foreground">
+      <div className="mx-auto max-w-6xl text-center">
+        <h2 className="text-xl font-bold text-foreground">{SITE.name}</h2>
+
+        <p className="mt-2 text-foreground-secondary">
           Building digital experiences for the future.
         </p>
 
-        <p className="mt-6 text-sm text-gray-500">
-          © 2026 Company Website. All rights reserved.
+        <p className="mt-6 text-sm text-foreground-muted">
+          © {currentYear} {SITE.name}. All rights reserved.
         </p>
       </div>
     </footer>

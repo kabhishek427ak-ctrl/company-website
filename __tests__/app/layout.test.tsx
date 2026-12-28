@@ -21,11 +21,16 @@ jest.mock("@/components/ThemeProvider", () => ({
 
 describe("Root Layout", () => {
   test("exports correct page title metadata", () => {
-    expect(metadata.title).toBe("Company Website");
+    expect(metadata.title).toEqual({
+      default: "Company Website | Digital Solutions",
+      template: "%s | Company Website",
+    });
   });
 
   test("exports correct page description metadata", () => {
-    expect(metadata.description).toBe("Our company website");
+    expect(metadata.description).toBe(
+      "We build modern digital experiences with web development, mobile applications, UI/UX design, and digital marketing solutions.",
+    );
   });
 
   test("renders HTML with English language", () => {
@@ -68,16 +73,15 @@ describe("Root Layout", () => {
     expect(html).toContain('data-testid="theme-provider"');
   });
 
-  test("renders page children inside main element", () => {
+  test("does not add a duplicate main landmark around page children", () => {
     const layout = RootLayout({
       children: <p>Test Page Content</p>,
     });
 
     const html = renderToStaticMarkup(layout);
 
-    expect(html).toContain(
-      '<main class="flex-1"><p>Test Page Content</p></main>',
-    );
+    expect(html).toContain("<p>Test Page Content</p>");
+    expect(html).not.toContain('<main class="flex-1">');
   });
 
   test("renders body with flex layout classes", () => {
@@ -87,7 +91,9 @@ describe("Root Layout", () => {
 
     const html = renderToStaticMarkup(layout);
 
-    expect(html).toContain('class="min-h-screen flex flex-col"');
+    expect(html).toContain(
+      'class="flex min-h-screen flex-col bg-background text-foreground"',
+    );
   });
 
   test("enables hydration warning suppression on html", () => {

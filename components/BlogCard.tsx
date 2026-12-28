@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { ROUTES } from "@/lib/constants";
+import { formatDate } from "@/lib/utils/formatDate";
+
 type BlogCardProps = {
   title: string;
   subTitle: string;
@@ -21,34 +24,30 @@ export default function BlogCard({
   priority = false,
 }: BlogCardProps) {
   return (
-    <article className="border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition">
+    <article className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-md">
       {image && (
         <Image
           src={image}
           alt={title}
           width={600}
           height={400}
-          unoptimized
           loading={priority ? "eager" : "lazy"}
-          className="w-full h-52 object-cover"
+          className="h-52 w-full object-cover"
         />
       )}
 
       <div className="p-5">
-        <p className="text-sm text-gray-500 mb-2">
-          {author} ·{" "}
-          {publishedAt
-            ? new Date(publishedAt).toLocaleDateString()
-            : "Date unavailable"}
+        <p className="mb-2 text-sm text-foreground-muted">
+          {author} · {formatDate(publishedAt)}
         </p>
 
-        <h2 className="text-xl font-bold mb-3">{title}</h2>
+        <h2 className="mb-3 text-xl font-bold text-foreground">{title}</h2>
 
-        <p className="text-gray-600 mb-4">{subTitle}</p>
+        <p className="mb-4 text-foreground-secondary">{subTitle}</p>
 
         <Link
-          href={`/blog/${slug}`}
-          className="text-blue-600 font-semibold hover:underline"
+          href={ROUTES.blogPost(slug)}
+          className="font-semibold text-primary transition-colors hover:text-primary-hover hover:underline"
         >
           Read More →
         </Link>

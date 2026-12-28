@@ -5,12 +5,15 @@ import {
   contactSchema,
   type ContactFormData,
 } from "@/lib/schemas/contactSchema";
+import { submitContact } from "@/lib/services/contact.client";
+import Button from "@/components/ui/Button";
 
 const initialForm: ContactFormData = {
   name: "",
   email: "",
   subject: "",
   message: "",
+  website: "",
 };
 
 export default function ContactForm() {
@@ -34,7 +37,6 @@ export default function ContactForm() {
       [field]: value,
     }));
 
-    // Clear the error for the field being edited.
     setErrors((prev) => ({
       ...prev,
       [field]: "",
@@ -46,7 +48,6 @@ export default function ContactForm() {
 
     setStatus("");
 
-    // Validate form using Zod.
     const validation = contactSchema.safeParse(form);
 
     if (!validation.success) {
@@ -62,24 +63,11 @@ export default function ContactForm() {
       return;
     }
 
-    // Use validated and trimmed data.
     setErrors({});
     setLoading(true);
 
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(validation.data),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to send message.");
-      }
+      const result = await submitContact(validation.data);
 
       setStatus(result.message);
       setForm(initialForm);
@@ -93,6 +81,9 @@ export default function ContactForm() {
     }
   }
 
+  const inputClassName =
+    "mt-1 w-full rounded-lg border border-border bg-surface p-3 text-foreground outline-none transition placeholder:text-foreground-muted focus:border-primary focus:ring-2 focus:ring-ring/30";
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -100,7 +91,12 @@ export default function ContactForm() {
       className="mx-auto max-w-xl space-y-5"
     >
       <div>
-        <label htmlFor="name">Name</label>
+        <label
+          htmlFor="name"
+          className="block text-sm font-semibold text-foreground"
+        >
+          Name
+        </label>
         <input
           id="name"
           name="name"
@@ -108,18 +104,23 @@ export default function ContactForm() {
           onChange={handleChange}
           aria-invalid={!!errors.name}
           aria-describedby={errors.name ? "name-error" : undefined}
-          className="mt-1 w-full rounded-lg border p-3"
+          className={inputClassName}
           placeholder="Your name"
         />
         {errors.name && (
-          <p id="name-error" className="mt-1 text-sm text-red-600">
+          <p id="name-error" className="mt-1 text-sm text-danger">
             {errors.name}
           </p>
         )}
       </div>
 
       <div>
-        <label htmlFor="email">Email</label>
+        <label
+          htmlFor="email"
+          className="block text-sm font-semibold text-foreground"
+        >
+          Email
+        </label>
         <input
           id="email"
           name="email"
@@ -128,18 +129,23 @@ export default function ContactForm() {
           onChange={handleChange}
           aria-invalid={!!errors.email}
           aria-describedby={errors.email ? "email-error" : undefined}
-          className="mt-1 w-full rounded-lg border p-3"
+          className={inputClassName}
           placeholder="Your email"
         />
         {errors.email && (
-          <p id="email-error" className="mt-1 text-sm text-red-600">
+          <p id="email-error" className="mt-1 text-sm text-danger">
             {errors.email}
           </p>
         )}
       </div>
 
       <div>
-        <label htmlFor="subject">Subject</label>
+        <label
+          htmlFor="subject"
+          className="block text-sm font-semibold text-foreground"
+        >
+          Subject
+        </label>
         <input
           id="subject"
           name="subject"
@@ -147,18 +153,23 @@ export default function ContactForm() {
           onChange={handleChange}
           aria-invalid={!!errors.subject}
           aria-describedby={errors.subject ? "subject-error" : undefined}
-          className="mt-1 w-full rounded-lg border p-3"
-          placeholder="Subject (optional)"
+          className={inputClassName}
+          placeholder="Subject"
         />
         {errors.subject && (
-          <p id="subject-error" className="mt-1 text-sm text-red-600">
+          <p id="subject-error" className="mt-1 text-sm text-danger">
             {errors.subject}
           </p>
         )}
       </div>
 
       <div>
-        <label htmlFor="message">Message</label>
+        <label
+          htmlFor="message"
+          className="block text-sm font-semibold text-foreground"
+        >
+          Message
+        </label>
         <textarea
           id="message"
           name="message"
@@ -167,26 +178,47 @@ export default function ContactForm() {
           rows={5}
           aria-invalid={!!errors.message}
           aria-describedby={errors.message ? "message-error" : undefined}
-          className="mt-1 w-full rounded-lg border p-3"
+          className={inputClassName}
           placeholder="Write your message..."
         />
         {errors.message && (
-          <p id="message-error" className="mt-1 text-sm text-red-600">
+          <p id="message-error" className="mt-1 text-sm text-danger">
             {errors.message}
           </p>
         )}
       </div>
 
-      <button
+      <div
+        aria-hidden="true"
+        className="absolute -left-[9999px] h-px w-px overflow-hidden"
+      >
+        <label htmlFor="website">Website</label>
+        <input
+          id="website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={form.website}
+          onChange={handleChange}
+        />
+      </div>
+
+      <Button
         type="submit"
         disabled={loading}
-        className="rounded-lg bg-blue-600 px-6 py-3 text-white disabled:opacity-50"
+        size="lg"
+        className="disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading ? "Submitting..." : "Send Message"}
-      </button>
+      </Button>
 
       {status && (
-        <p role="status" aria-live="polite">
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-sm text-foreground-secondary"
+        >
           {status}
         </p>
       )}

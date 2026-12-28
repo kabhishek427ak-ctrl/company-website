@@ -35,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       # 4. Check Prettier formatting
       - name: Check formatting
         run: npm run format:check
@@ -51,20 +54,28 @@ jobs:
       - name: Run tests
         run: npm run test:coverage -- --runInBand
 
-      # 8. Build Next.js application
-      - name: Build application
-        run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright smoke test
+        run: npm run test:e2e
         env:
-          STRAPI_URL: ${{ secrets.STRAPI_URL }}
+          STRAPI_URL: http://127.0.0.1:1337
+          NEXT_SITE_URL: http://localhost:3000
           NEXT_TELEMETRY_DISABLED: 1
 
-      - name: Check Strapi configuration
+      - name: Validate production CMS configuration
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          if [ -z "$STRAPI_URL" ]; then
-            echo "STRAPI_URL is missing"
-            exit 1
-          fi
-
-          echo "STRAPI_URL is configured"
+          node -e 'const value = process.env.STRAPI_URL; if (!value) throw new Error("STRAPI_URL is missing"); const url = new URL(value); if (!["http:", "https:"].includes(url.protocol)) throw new Error("STRAPI_URL must use HTTP or HTTPS"); console.log("STRAPI_URL is configured and valid")'
         env:
           STRAPI_URL: ${{ secrets.STRAPI_URL }}
+
+      # Build against the deterministic local CMS so forks and Dependabot do not need secrets.
+      - name: Build application
+        run: npm run build:ci
+        env:
+          STRAPI_URL: http://127.0.0.1:1337
+          STRAPI_API_TOKEN: ci-test-token
+          NEXT_SITE_URL: http://localhost:3000
+          NEXT_TELEMETRY_DISABLED: 1

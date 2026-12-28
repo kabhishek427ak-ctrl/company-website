@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import Loading from "@/app/services/loading";
 
 describe("Services Loading Component", () => {
@@ -11,7 +11,7 @@ describe("Services Loading Component", () => {
   test("applies animate-spin class", () => {
     const { container } = render(<Loading />);
 
-    const spinner = container.firstChild?.firstChild;
+    const spinner = container.querySelector('[aria-hidden="true"]');
 
     expect(spinner).toHaveClass("animate-spin");
   });
@@ -19,7 +19,7 @@ describe("Services Loading Component", () => {
   test("applies circular styling", () => {
     const { container } = render(<Loading />);
 
-    const spinner = container.firstChild?.firstChild;
+    const spinner = container.querySelector('[aria-hidden="true"]');
 
     expect(spinner).toHaveClass("rounded-full");
   });
@@ -27,17 +27,21 @@ describe("Services Loading Component", () => {
   test("applies spinner dimensions", () => {
     const { container } = render(<Loading />);
 
-    const spinner = container.firstChild?.firstChild;
+    const spinner = container.querySelector('[aria-hidden="true"]');
 
     expect(spinner).toHaveClass("h-12", "w-12");
   });
 
-  test("applies blue bottom border", () => {
+  test("applies the theme-aware bottom border", () => {
     const { container } = render(<Loading />);
 
-    const spinner = container.firstChild?.firstChild;
+    const spinner = container.querySelector('[aria-hidden="true"]');
 
-    expect(spinner).toHaveClass("border-b-4", "border-blue-500");
+    expect(spinner).toHaveClass(
+      "border-4",
+      "border-border",
+      "border-b-primary",
+    );
   });
 
   test("centers spinner inside full-screen container", () => {
@@ -45,8 +49,8 @@ describe("Services Loading Component", () => {
 
     expect(container.firstChild).toHaveClass(
       "flex",
-      "justify-center",
       "items-center",
+      "justify-center",
       "min-h-screen",
     );
   });

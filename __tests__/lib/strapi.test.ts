@@ -1,341 +1,477 @@
-import { cacheLife } from "next/cache";
+import type { Service, BlogPost, TeamMember } from "@/lib/types";
 
 jest.mock("next/cache", () => ({
   cacheLife: jest.fn(),
 }));
 
-import {
-  getServices,
-  getServiceBySlug,
-  getStrapiMediaUrl,
-  getBlogs,
-  getBlogBySlug,
-  getFeaturedBlogs,
-  getTeamMembers,
-  getTeamMemberById,
-} from "@/lib/strapi";
+const mockFetch = jest.fn();
 
-// Mock fetch so tests never call the real Strapi server.
-const mockFetch = jest.fn() as jest.MockedFunction<typeof fetch>;
+global.fetch = mockFetch;
 
-function mockResponse(data: unknown, ok = true): Response {
+const STRAPI_URL = "http://localhost:1337";
+
+function mockResponse(data: unknown, status = 200) {
   return {
-    ok,
-    json: async () => data,
-  } as Response;
+    ok: status >= 200 && status < 300,
+    status,
+    json: jest.fn().mockResolvedValue(data),
+  };
 }
 
-describe("Strapi API helpers", () => {
+function paginatedResponse<T>(
+  data: T[],
+  page: number,
+  pageCount: number,
+  total: number,
+) {
+  return {
+    data,
+    meta: {
+      pagination: {
+        page,
+        pageSize: 100,
+        pageCount,
+        total,
+      },
+    },
+  };
+}
+
+const service = {
+  id: 1,
+  documentId: "service-1",
+  title: "Web Development",
+  slug: "web-development",
+  description: "Website development services",
+  price: "Starting at ₹15,000",
+  image: [],
+} as Service;
+
+const blog = {
+  id: 1,
+  documentId: "blog-1",
+  title: "Introduction to Web Development",
+  slug: "introduction-to-web-development",
+  subTitle: "A practical introduction to modern web development.",
+  content: [],
+  author: "John Doe",
+  featured: true,
+  publishedAt: "2026-12-01T00:00:00.000Z",
+  coverImage: null,
+} as unknown as BlogPost;
+
+const teamMember = {
+  id: 1,
+  documentId: "member-1",
+  name: "John Doe",
+  designation: "Developer",
+  bio: "Experienced developer.",
+  photo: null,
+} as TeamMember;
+
+async function loadStrapiModule(options?: {
+  url?: string;
+  productionBuild?: boolean;
+}) {
+  jest.resetModules();
+
+  process.env.STRAPI_URL =
+    options?.url === undefined ? STRAPI_URL : options.url;
+
+  if (options?.productionBuild) {
+    process.env.NEXT_PHASE = "phase-production-build";
+  } else {
+    delete process.env.NEXT_PHASE;
+  }
+
+  return import("@/lib/strapi");
+}
+
+describe("lib/strapi", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    global.fetch = mockFetch;
+    mockFetch.mockReset();
   });
 
-  // ----------------------------------
-  // getServices()
-  // ----------------------------------
+  afterAll(() => {
+    delete process.env.NEXT_PHASE;
+  });
 
   describe("getServices", () => {
-    it("should return the list of services", async () => {
-      const services = [
-        { id: 1, title: "Web Development", slug: "web-development" },
-        { id: 2, title: "UI/UX Design", slug: "ui-ux-design" },
-      ];
+    it("should fetch services with image population and pagination", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse(paginatedResponse([service], 1, 1, 1)),
+      );
 
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: services }));
+      const { getServices } = await loadStrapiModule();
 
       const result = await getServices();
 
-      expect(result).toEqual(services);
+      expect(result).toEqual([service]);
+
       expect(mockFetch).toHaveBeenCalledWith(
-        "http://localhost:1337/api/services?populate=image",
-        { next: { revalidate: 60 } },
+        expect.stringContaining(
+          "/api/services?populate=image&pagination[page]=1&pagination[pageSize]=100",
+        ),
+        expect.objectContaining({ signal: expect.anything() }),
       );
     });
 
-    it("should throw an error when the API request fails", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({}, false));
+    it("should fetch all service pages", async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        ...service,
+        id: index + 1,
+      }));
 
-      await expect(getServices()).rejects.toThrow("Failed to fetch services");
+      const secondPage = [
+        {
+          ...service,
+          id: 101,
+        },
+      ];
+
+      mockFetch
+        .mockResolvedValueOnce(
+          mockResponse(paginatedResponse(firstPage, 1, 2, 101)),
+        )
+        .mockResolvedValueOnce(
+          mockResponse(paginatedResponse(secondPage, 2, 2, 101)),
+        );
+
+      const { getServices } = await loadStrapiModule();
+
+      const result = await getServices();
+
+      expect(result).toHaveLength(101);
+      expect(result[0].id).toBe(1);
+      expect(result[100].id).toBe(101);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
     });
   });
 
-  // ----------------------------------
-  // getServiceBySlug()
-  // ----------------------------------
-
   describe("getServiceBySlug", () => {
-    it("should return a service matching the slug", async () => {
-      const service = {
-        id: 1,
-        title: "Web Development",
-        slug: "web-development",
-      };
+    it("should fetch a service by slug", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse({
+          data: [service],
+        }),
+      );
 
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: [service] }));
+      const { getServiceBySlug } = await loadStrapiModule();
 
       const result = await getServiceBySlug("web-development");
 
       expect(result).toEqual(service);
+
       expect(mockFetch).toHaveBeenCalledWith(
-        "http://localhost:1337/api/services?filters[slug][$eq]=web-development&populate=image",
-        { next: { revalidate: 60 } },
+        expect.stringContaining("filters[slug][$eq]=web-development"),
+        expect.objectContaining({ signal: expect.anything() }),
       );
     });
 
     it("should return null when the service does not exist", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: [] }));
+      mockFetch.mockResolvedValueOnce(
+        mockResponse({
+          data: [],
+        }),
+      );
 
-      const result = await getServiceBySlug("unknown-service");
+      const { getServiceBySlug } = await loadStrapiModule();
 
-      expect(result).toBeNull();
+      await expect(getServiceBySlug("unknown-service")).resolves.toBeNull();
     });
 
     it("should encode special characters in the slug", async () => {
       mockFetch.mockResolvedValueOnce(mockResponse({ data: [] }));
 
+      const { getServiceBySlug } = await loadStrapiModule();
+
       await getServiceBySlug("web development");
 
       expect(mockFetch).toHaveBeenCalledWith(
         expect.stringContaining("web%20development"),
-        expect.any(Object),
-      );
-    });
-
-    it("should throw an error when the API request fails", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({}, false));
-
-      await expect(getServiceBySlug("web-development")).rejects.toThrow(
-        "Failed to fetch service",
+        expect.objectContaining({ signal: expect.anything() }),
       );
     });
   });
 
-  // ----------------------------------
-  // getStrapiMediaUrl()
-  // ----------------------------------
+  describe("getBlogs", () => {
+    it("should fetch blogs with cover image population and sorting", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse(paginatedResponse([blog], 1, 1, 1)),
+      );
+
+      const { getBlogs } = await loadStrapiModule();
+
+      const result = await getBlogs();
+
+      expect(result).toEqual([blog]);
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "/api/blogs?populate=coverImage&sort=publishedAt:desc",
+        ),
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+    });
+
+    it("should fetch blogs from multiple pages", async () => {
+      mockFetch
+        .mockResolvedValueOnce(mockResponse(paginatedResponse([blog], 1, 2, 2)))
+        .mockResolvedValueOnce(
+          mockResponse(paginatedResponse([{ ...blog, id: 2 }], 2, 2, 2)),
+        );
+
+      const { getBlogs } = await loadStrapiModule();
+
+      const result = await getBlogs();
+
+      expect(result).toHaveLength(2);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("getBlogBySlug", () => {
+    it("should return the matching blog", async () => {
+      mockFetch.mockResolvedValueOnce(mockResponse({ data: [blog] }));
+
+      const { getBlogBySlug } = await loadStrapiModule();
+
+      await expect(
+        getBlogBySlug("introduction-to-web-development"),
+      ).resolves.toEqual(blog);
+    });
+
+    it("should return null when no blog matches", async () => {
+      mockFetch.mockResolvedValueOnce(mockResponse({ data: [] }));
+
+      const { getBlogBySlug } = await loadStrapiModule();
+
+      await expect(getBlogBySlug("missing-blog")).resolves.toBeNull();
+    });
+  });
+
+  describe("getFeaturedBlogs", () => {
+    it("should fetch only three featured blogs", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse({
+          data: [blog],
+        }),
+      );
+
+      const { getFeaturedBlogs } = await loadStrapiModule();
+
+      const result = await getFeaturedBlogs();
+
+      expect(result).toEqual([blog]);
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining("filters[featured][$eq]=true"),
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining("pagination[pageSize]=3"),
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+    });
+  });
+
+  describe("getTeamMembers", () => {
+    it("should fetch team members with photo population and sorting", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse(paginatedResponse([teamMember], 1, 1, 1)),
+      );
+
+      const { getTeamMembers } = await loadStrapiModule();
+
+      const result = await getTeamMembers();
+
+      expect(result).toEqual([teamMember]);
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "/api/team-members?populate=photo&sort=name:asc",
+        ),
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+    });
+  });
+
+  describe("getTeamMemberById", () => {
+    it("should return a team member by document ID", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse({
+          data: [teamMember],
+        }),
+      );
+
+      const { getTeamMemberById } = await loadStrapiModule();
+
+      await expect(getTeamMemberById("member-1")).resolves.toEqual(teamMember);
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining("filters[documentId][$eq]=member-1"),
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+    });
+
+    it("should return null when the team member is not found", async () => {
+      mockFetch.mockResolvedValueOnce(mockResponse({ data: [] }));
+
+      const { getTeamMemberById } = await loadStrapiModule();
+
+      await expect(getTeamMemberById("missing-member")).resolves.toBeNull();
+    });
+  });
 
   describe("getStrapiMediaUrl", () => {
-    it("should return undefined when the URL is undefined", () => {
+    it("should return undefined for an undefined URL", async () => {
+      const { getStrapiMediaUrl } = await loadStrapiModule();
+
       expect(getStrapiMediaUrl()).toBeUndefined();
     });
 
-    it("should return undefined when the URL is null", () => {
+    it("should return undefined for a null URL", async () => {
+      const { getStrapiMediaUrl } = await loadStrapiModule();
+
       expect(getStrapiMediaUrl(null)).toBeUndefined();
     });
 
-    it("should return undefined when the URL is empty", () => {
-      expect(getStrapiMediaUrl("")).toBeUndefined();
-    });
+    it("should return an absolute URL unchanged", async () => {
+      const { getStrapiMediaUrl } = await loadStrapiModule();
 
-    it("should return an absolute URL unchanged", () => {
-      const url = "https://res.cloudinary.com/demo/image.jpg";
+      const url = "https://cdn.example.com/image.png";
 
       expect(getStrapiMediaUrl(url)).toBe(url);
     });
 
-    it("should prepend the Strapi URL to a relative URL", () => {
-      const result = getStrapiMediaUrl("/uploads/team.jpg");
+    it("should prepend the Strapi URL to a relative URL", async () => {
+      const { getStrapiMediaUrl } = await loadStrapiModule();
 
-      expect(result).toBe("http://localhost:1337/uploads/team.jpg");
-    });
-  });
-
-  // ----------------------------------
-  // getBlogs()
-  // ----------------------------------
-
-  describe("getBlogs", () => {
-    it("should return the list of blogs", async () => {
-      const blogs = [
-        { id: 1, title: "Next.js Basics", slug: "nextjs-basics" },
-        { id: 2, title: "Learning Strapi", slug: "learning-strapi" },
-      ];
-
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: blogs }));
-
-      const result = await getBlogs();
-
-      expect(result).toEqual(blogs);
-      expect(mockFetch).toHaveBeenCalledWith(
-        "http://localhost:1337/api/blogs?populate=coverImage&sort=publishedAt:desc",
+      expect(getStrapiMediaUrl("/uploads/image.png")).toBe(
+        `${STRAPI_URL}/uploads/image.png`,
       );
     });
 
-    it("should throw an error when the API request fails", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({}, false));
-
-      await expect(getBlogs()).rejects.toThrow("Failed to fetch blogs");
-    });
-
-    it("should use the configured Next.js cache lifetime", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: [] }));
-
-      await getBlogs();
-
-      expect(cacheLife).toHaveBeenCalledWith({
-        stale: 60,
-        revalidate: 60,
-        expire: 3600,
+    it("should return undefined for a relative URL without Strapi URL", async () => {
+      const { getStrapiMediaUrl } = await loadStrapiModule({
+        url: "",
       });
+
+      expect(getStrapiMediaUrl("/uploads/image.png")).toBeUndefined();
     });
   });
 
-  // ----------------------------------
-  // getBlogBySlug()
-  // ----------------------------------
+  describe("API failures", () => {
+    it("should throw when Strapi returns a non-success response", async () => {
+      mockFetch.mockResolvedValueOnce(mockResponse({}, 500));
 
-  describe("getBlogBySlug", () => {
-    it("should return a blog matching the slug", async () => {
-      const blog = {
-        id: 1,
-        title: "Next.js Basics",
-        slug: "nextjs-basics",
-      };
+      const { getServiceBySlug } = await loadStrapiModule();
 
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: [blog] }));
-
-      const result = await getBlogBySlug("nextjs-basics");
-
-      expect(result).toEqual(blog);
-      expect(mockFetch).toHaveBeenCalledWith(
-        "http://localhost:1337/api/blogs?filters[slug][$eq]=nextjs-basics&populate=coverImage",
+      await expect(getServiceBySlug("web-development")).rejects.toThrow(
+        "Strapi returned HTTP 500",
       );
     });
 
-    it("should return null when the blog does not exist", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: [] }));
+    it("should throw when the response does not contain data", async () => {
+      mockFetch.mockResolvedValueOnce(mockResponse({ invalid: true }));
 
-      const result = await getBlogBySlug("unknown-blog");
+      const { getServiceBySlug } = await loadStrapiModule();
 
-      expect(result).toBeNull();
-    });
-
-    it("should throw an error when the API request fails", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({}, false));
-
-      await expect(getBlogBySlug("nextjs-basics")).rejects.toThrow(
-        "Failed to fetch blog",
-      );
-    });
-  });
-
-  // ----------------------------------
-  // getFeaturedBlogs()
-  // ----------------------------------
-
-  describe("getFeaturedBlogs", () => {
-    it("should return featured blogs", async () => {
-      const blogs = [{ id: 1, title: "Featured Blog", featured: true }];
-
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: blogs }));
-
-      const result = await getFeaturedBlogs();
-
-      expect(result).toEqual(blogs);
-      expect(mockFetch).toHaveBeenCalledWith(
-        "http://localhost:1337/api/blogs?filters[featured][$eq]=true&populate=coverImage&sort=publishedAt:desc&pagination[pageSize]=3",
-        { next: { revalidate: 60 } },
+      await expect(getServiceBySlug("web-development")).rejects.toThrow(
+        "[Strapi] Request failed",
       );
     });
 
-    it("should throw an error when the API request fails", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({}, false));
-
-      await expect(getFeaturedBlogs()).rejects.toThrow(
-        "Failed to fetch featured blogs",
+    it("should reject malformed CMS records", async () => {
+      const malformedService = Object.fromEntries(
+        Object.entries(service).filter(([key]) => key !== "price"),
       );
-    });
-  });
 
-  // ----------------------------------
-  // getTeamMembers()
-  // ----------------------------------
+      mockFetch.mockResolvedValueOnce(
+        mockResponse({ data: [malformedService] }),
+      );
 
-  describe("getTeamMembers", () => {
-    it("should return the list of team members", async () => {
-      const members = [
-        { id: 1, name: "Alex", designation: "Developer" },
-        { id: 2, name: "Sam", designation: "Designer" },
-      ];
+      const { getServiceBySlug } = await loadStrapiModule();
 
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: members }));
-
-      const result = await getTeamMembers();
-
-      expect(result).toEqual(members);
-      expect(mockFetch).toHaveBeenCalledWith(
-        "http://localhost:1337/api/team-members?populate=photo&sort=name:asc",
+      await expect(getServiceBySlug("web-development")).rejects.toThrow(
+        "[Strapi] Request failed",
       );
     });
 
-    it("should throw an error when the API request fails", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({}, false));
-
-      await expect(getTeamMembers()).rejects.toThrow(
-        "Failed to fetch team members",
-      );
-    });
-
-    it("should use the configured Next.js cache lifetime", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: [] }));
-
-      await getTeamMembers();
-
-      expect(cacheLife).toHaveBeenCalledWith({
-        stale: 60,
-        revalidate: 60,
-        expire: 3600,
+    it("should reject an invalid STRAPI_URL before fetching", async () => {
+      const { getServices } = await loadStrapiModule({
+        url: "not-a-url",
       });
-    });
-  });
 
-  // ----------------------------------
-  // getTeamMemberById()
-  // ----------------------------------
-
-  describe("getTeamMemberById", () => {
-    it("should return a team member matching the document ID", async () => {
-      const member = {
-        id: 1,
-        documentId: "member-123",
-        name: "Alex",
-      };
-
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: [member] }));
-
-      const result = await getTeamMemberById("member-123");
-
-      expect(result).toEqual(member);
-      expect(mockFetch).toHaveBeenCalledWith(
-        "http://localhost:1337/api/team-members?filters[documentId][$eq]=member-123&populate=photo",
+      await expect(getServices()).rejects.toThrow(
+        "STRAPI_URL must be a valid HTTP or HTTPS URL.",
       );
+
+      expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it("should return null when the team member does not exist", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: [] }));
+    it("should abort a request that exceeds the timeout", async () => {
+      jest.useFakeTimers();
 
-      const result = await getTeamMemberById("unknown-id");
-
-      expect(result).toBeNull();
-    });
-
-    it("should encode special characters in the document ID", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({ data: [] }));
-
-      await getTeamMemberById("member 123");
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining("member%20123"),
+      mockFetch.mockImplementationOnce(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () => {
+              const error = new Error("Aborted");
+              error.name = "AbortError";
+              reject(error);
+            });
+          }),
       );
+
+      const { getServiceBySlug } = await loadStrapiModule();
+      const request = getServiceBySlug("web-development");
+
+      jest.advanceTimersByTime(10_000);
+
+      await expect(request).rejects.toThrow("timed out after 10000ms");
+      jest.useRealTimers();
     });
 
-    it("should throw an error when the API request fails", async () => {
-      mockFetch.mockResolvedValueOnce(mockResponse({}, false));
+    it("should throw when STRAPI_URL is missing outside production build", async () => {
+      const { getServices } = await loadStrapiModule({
+        url: "",
+      });
 
-      await expect(getTeamMemberById("member-123")).rejects.toThrow(
-        "Failed to fetch team member",
+      await expect(getServices()).rejects.toThrow(
+        "STRAPI_URL is not configured.",
       );
+
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it("should fail the production build when STRAPI_URL is missing", async () => {
+      const { getServices } = await loadStrapiModule({
+        url: "",
+        productionBuild: true,
+      });
+
+      await expect(getServices()).rejects.toThrow(
+        "STRAPI_URL is not configured.",
+      );
+
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it("should fail instead of returning partial records when a later page fails", async () => {
+      mockFetch
+        .mockResolvedValueOnce(
+          mockResponse(paginatedResponse([service], 1, 2, 2)),
+        )
+        .mockResolvedValueOnce(mockResponse({}, 500));
+
+      const { getServices } = await loadStrapiModule({
+        productionBuild: true,
+      });
+
+      await expect(getServices()).rejects.toThrow("Strapi returned HTTP 500");
     });
   });
 });

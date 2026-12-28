@@ -45,21 +45,26 @@ describe("ServiceCard component", () => {
       name: "Web Development",
     });
 
-    expect(image).toHaveAttribute("src", mockProps.image);
+    expect(image).toHaveAttribute(
+      "src",
+      expect.stringContaining(encodeURIComponent(mockProps.image)),
+    );
   });
 
   test("renders fallback icon when image is not provided", () => {
     render(<ServiceCard {...mockProps} image={undefined} />);
 
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByText("✦")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Service placeholder" }),
+    ).toBeInTheDocument();
   });
 
   test("renders fallback icon when image is empty", () => {
     render(<ServiceCard {...mockProps} image="" />);
 
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByText("✦")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Service placeholder" }),
+    ).toBeInTheDocument();
   });
 
   test("renders View Details link with correct service URL", () => {
@@ -98,9 +103,13 @@ describe("ServiceCard component", () => {
     expect(screen.getByRole("article")).toHaveClass(
       "group",
       "flex",
+      "h-full",
+      "flex-col",
+      "overflow-hidden",
       "rounded-2xl",
       "border",
-      "bg-white",
+      "border-border",
+      "bg-surface",
     );
   });
 });

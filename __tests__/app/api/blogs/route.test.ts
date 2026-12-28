@@ -3,10 +3,14 @@
  */
 
 import { GET } from "@/app/api/blogs/route";
-import { getBlogs, getStrapiMediaUrl } from "@/lib/strapi";
+import { getBlogs } from "@/lib/services/blogs";
+import { getStrapiMediaUrl } from "@/lib/services/media";
 
-jest.mock("@/lib/strapi", () => ({
+jest.mock("@/lib/services/blogs", () => ({
   getBlogs: jest.fn(),
+}));
+
+jest.mock("@/lib/services/media", () => ({
   getStrapiMediaUrl: jest.fn(),
 }));
 
@@ -136,5 +140,33 @@ describe("GET /api/blogs", () => {
     expect(consoleErrorSpy).toHaveBeenCalledWith("Blog API Error:", mockError);
 
     consoleErrorSpy.mockRestore();
+  });
+
+  test("returns status 503 when the CMS is unavailable", async () => {
+    const cmsError = new Error("CMS timeout");
+    cmsError.name = "StrapiUnavailableError";
+    (getBlogs as jest.Mock).mockRejectedValue(cmsError);
+
+    const response = await GET();
+    const result = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(result).toEqual({
+      message: "The blog service is temporarily unavailable.",
+    });
+  });
+
+  test("returns status 502 when the CMS returns an upstream error", async () => {
+    const cmsError = new Error("Strapi returned HTTP 502");
+    cmsError.name = "StrapiUpstreamError";
+    (getBlogs as jest.Mock).mockRejectedValue(cmsError);
+
+    const response = await GET();
+    const result = await response.json();
+
+    expect(response.status).toBe(502);
+    expect(result).toEqual({
+      message: "Unable to fetch blogs from the CMS.",
+    });
   });
 });

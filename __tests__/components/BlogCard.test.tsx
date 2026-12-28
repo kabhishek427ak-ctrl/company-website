@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import BlogCard from "@/components/BlogCard";
+import { formatDate } from "@/lib/utils/formatDate";
 
 describe("BlogCard Component", () => {
   const defaultProps = {
@@ -49,9 +50,7 @@ describe("BlogCard Component", () => {
   it("should display the formatted published date", () => {
     render(<BlogCard {...defaultProps} />);
 
-    const formattedDate = new Date(
-      defaultProps.publishedAt,
-    ).toLocaleDateString();
+    const formattedDate = formatDate(defaultProps.publishedAt);
 
     expect(screen.getByText(new RegExp(formattedDate))).toBeInTheDocument();
   });

@@ -3,6 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 
+import Icon from "@/components/ui/Icon";
+
 const emptySubscribe = () => () => {};
 
 export default function ThemeToggle() {
@@ -16,25 +18,19 @@ export default function ThemeToggle() {
 
   if (!mounted) return null;
 
+  const isDark = theme === "dark";
+
   return (
     <button
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      className="
-        inline-flex items-center justify-center gap-2
-        px-4 py-2 rounded-lg
-        bg-gray-200 text-gray-900
-        border border-gray-300
-        hover:bg-gray-300
-        dark:bg-gray-700 dark:text-yellow-300
-        dark:border-gray-500
-        dark:hover:bg-gray-600
-        transition-all duration-200
-        font-medium shadow-sm
-      "
-      aria-label="Toggle dark mode"
       type="button"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+      aria-pressed={isDark}
+      title={`Switch to ${isDark ? "light" : "dark"} mode`}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-muted text-foreground shadow-sm transition-colors duration-200 hover:bg-primary/10 hover:text-primary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
     >
-      {theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode"}
+      <Icon name={isDark ? "sun" : "moon"} className="h-4 w-4" />
+      <span className="sr-only">{isDark ? "Light Mode" : "Dark Mode"}</span>
     </button>
   );
 }
