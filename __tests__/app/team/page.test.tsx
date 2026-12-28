@@ -1,6 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 
-import TeamPage, { generateMetadata } from "@/app/team/page";
+import TeamPage, {
+  generateMetadata,
+  generateStaticParams,
+} from "@/app/team/page";
 
 import { getTeamMembers } from "@/lib/services/team";
 import { getStrapiMediaUrl } from "@/lib/services/media";
@@ -70,6 +73,19 @@ describe("Team Page", () => {
       title: "Our Team",
       alternates: { canonical: "/team" },
     });
+  });
+
+  test("generates profile params from member slugs or names", async () => {
+    (getTeamMembers as jest.Mock).mockResolvedValue([
+      ...mockMembers,
+      { ...mockMembers[0], slug: "custom-profile" },
+    ]);
+
+    await expect(generateStaticParams()).resolves.toEqual([
+      { id: "john-smith" },
+      { id: "jane-doe" },
+      { id: "custom-profile" },
+    ]);
   });
 
   test("renders the main heading", async () => {

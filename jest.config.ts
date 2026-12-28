@@ -21,6 +21,7 @@ const config: Config = {
     "components/**/*.{ts,tsx}",
     "lib/**/*.{ts,tsx}",
     "!**/*.d.ts",
+    "!lib/types.ts",
     "!**/node_modules/**",
   ],
 

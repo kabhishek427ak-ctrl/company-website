@@ -325,6 +325,42 @@ describe("lib/strapi", () => {
     });
   });
 
+  describe("getTeamMemberBySlug", () => {
+    it("finds a member by slugified name", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse(paginatedResponse([teamMember], 1, 1, 1)),
+      );
+
+      const { getTeamMemberBySlug } = await loadStrapiModule();
+
+      await expect(getTeamMemberBySlug("john-doe")).resolves.toEqual(
+        teamMember,
+      );
+    });
+
+    it("finds a member by document ID", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse(paginatedResponse([teamMember], 1, 1, 1)),
+      );
+
+      const { getTeamMemberBySlug } = await loadStrapiModule();
+
+      await expect(getTeamMemberBySlug("member-1")).resolves.toEqual(
+        teamMember,
+      );
+    });
+
+    it("returns null when no member matches", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse(paginatedResponse([teamMember], 1, 1, 1)),
+      );
+
+      const { getTeamMemberBySlug } = await loadStrapiModule();
+
+      await expect(getTeamMemberBySlug("missing-member")).resolves.toBeNull();
+    });
+  });
+
   describe("getStrapiMediaUrl", () => {
     it("should return undefined for an undefined URL", async () => {
       const { getStrapiMediaUrl } = await loadStrapiModule();

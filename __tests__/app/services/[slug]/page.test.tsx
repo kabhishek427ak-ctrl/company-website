@@ -1,8 +1,12 @@
 import { render, screen } from "@testing-library/react";
 
-import Page from "@/app/services/[slug]/page";
+import Page, {
+  generateMetadata,
+  generateStaticParams,
+} from "@/app/services/[slug]/page";
 
-import { getServiceBySlug } from "@/lib/services/services";
+import { EMPTY_CONTENT_SLUG } from "@/lib/constants";
+import { getServiceBySlug, getServices } from "@/lib/services/services";
 import { getStrapiMediaUrl } from "@/lib/services/media";
 import { notFound } from "next/navigation";
 
@@ -49,6 +53,7 @@ jest.mock("next/navigation", () => ({
 
 jest.mock("@/lib/services/services", () => ({
   getServiceBySlug: jest.fn(),
+  getServices: jest.fn(),
 }));
 
 jest.mock("@/lib/services/media", () => ({
@@ -56,11 +61,13 @@ jest.mock("@/lib/services/media", () => ({
 }));
 
 const mockGetServiceBySlug = jest.mocked(getServiceBySlug);
+const mockGetServices = jest.mocked(getServices);
 const mockGetStrapiMediaUrl = jest.mocked(getStrapiMediaUrl);
 const mockNotFound = jest.mocked(notFound);
 
 const mockService = {
   title: "Web Development",
+  slug: "web-development",
   description: "We build modern and scalable web applications for businesses.",
   price: "Starting at ₹15,000",
   image: [
@@ -77,13 +84,85 @@ describe("Service Details Page", () => {
     mockGetServiceBySlug.mockResolvedValue(
       mockService as Awaited<ReturnType<typeof getServiceBySlug>>,
     );
+    mockGetServices.mockResolvedValue([mockService] as Awaited<
+      ReturnType<typeof getServices>
+    >);
 
     mockGetStrapiMediaUrl.mockReturnValue(
       "https://example.com/web-development.jpg",
     );
   });
 
+  describe("generateStaticParams", () => {
+    it("returns the empty-content route when no services exist", async () => {
+      mockGetServices.mockResolvedValue([]);
+
+      await expect(generateStaticParams()).resolves.toEqual([
+        { slug: EMPTY_CONTENT_SLUG },
+      ]);
+    });
+
+    it("filters services without slugs", async () => {
+      mockGetServices.mockResolvedValue([
+        mockService,
+        { ...mockService, slug: "" },
+      ] as Awaited<ReturnType<typeof getServices>>);
+
+      await expect(generateStaticParams()).resolves.toEqual([
+        { slug: "web-development" },
+      ]);
+    });
+  });
+
+  describe("generateMetadata", () => {
+    it("returns no-index metadata for the empty-content slug", async () => {
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ slug: EMPTY_CONTENT_SLUG }),
+        }),
+      ).resolves.toMatchObject({
+        title: "Service Not Found",
+        robots: { index: false, follow: false },
+      });
+      expect(mockGetServiceBySlug).not.toHaveBeenCalled();
+    });
+
+    it("returns no-index metadata when the service is missing", async () => {
+      mockGetServiceBySlug.mockResolvedValue(null);
+
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ slug: "missing-service" }),
+        }),
+      ).resolves.toMatchObject({
+        title: "Service Not Found",
+        robots: { index: false, follow: false },
+      });
+    });
+
+    it("returns canonical metadata for a found service", async () => {
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ slug: "web development" }),
+        }),
+      ).resolves.toMatchObject({
+        title: mockService.title,
+        description: mockService.description,
+        alternates: { canonical: "/services/web%20development" },
+      });
+    });
+  });
+
   describe("Page Component", () => {
+    it("calls notFound for the empty-content slug", async () => {
+      await expect(
+        Page({ params: Promise.resolve({ slug: EMPTY_CONTENT_SLUG }) }),
+      ).rejects.toThrow("NEXT_NOT_FOUND");
+
+      expect(mockNotFound).toHaveBeenCalledTimes(1);
+      expect(mockGetServiceBySlug).not.toHaveBeenCalled();
+    });
+
     it("should fetch service using the provided slug", async () => {
       const result = await Page({
         params: Promise.resolve({

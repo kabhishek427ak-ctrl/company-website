@@ -1,14 +1,20 @@
 import { render, screen } from "@testing-library/react";
 
-import Page from "@/app/team/[id]/page";
+import Page, {
+  generateMetadata,
+  generateStaticParams,
+} from "@/app/team/[id]/page";
 
-import { getTeamMemberBySlug } from "@/lib/services/team";
+import { EMPTY_CONTENT_SLUG } from "@/lib/constants";
+import { getTeamMemberBySlug, getTeamMembers } from "@/lib/services/team";
 import { getStrapiMediaUrl } from "@/lib/services/media";
+import { notFound } from "next/navigation";
 
 import { Suspense } from "react";
 
 jest.mock("@/lib/services/team", () => ({
   getTeamMemberBySlug: jest.fn(),
+  getTeamMembers: jest.fn(),
 }));
 
 jest.mock("@/lib/services/media", () => ({
@@ -71,10 +77,80 @@ describe("Team Member Detail Page", () => {
     jest.clearAllMocks();
 
     (getTeamMemberBySlug as jest.Mock).mockResolvedValue(mockMember);
+    (getTeamMembers as jest.Mock).mockResolvedValue([mockMember]);
 
     (getStrapiMediaUrl as jest.Mock).mockReturnValue(
       "https://cms.example.com/uploads/john.png",
     );
+  });
+
+  describe("generateStaticParams", () => {
+    test("returns the empty-content route when no members exist", async () => {
+      (getTeamMembers as jest.Mock).mockResolvedValue([]);
+
+      await expect(generateStaticParams()).resolves.toEqual([
+        { id: EMPTY_CONTENT_SLUG },
+      ]);
+    });
+
+    test("uses member slugs or slugified names", async () => {
+      (getTeamMembers as jest.Mock).mockResolvedValue([
+        mockMember,
+        { ...mockMember, name: "Jane Doe", slug: "jane-profile" },
+      ]);
+
+      await expect(generateStaticParams()).resolves.toEqual([
+        { id: "john-smith" },
+        { id: "jane-profile" },
+      ]);
+    });
+  });
+
+  describe("generateMetadata", () => {
+    test("returns no-index metadata for the empty-content slug", async () => {
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ id: EMPTY_CONTENT_SLUG }),
+        }),
+      ).resolves.toMatchObject({
+        title: "Team Member Not Found",
+        robots: { index: false, follow: false },
+      });
+
+      expect(getTeamMemberBySlug).not.toHaveBeenCalled();
+    });
+
+    test("returns no-index metadata when the member is missing", async () => {
+      (getTeamMemberBySlug as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ id: "missing-member" }),
+        }),
+      ).resolves.toMatchObject({
+        title: "Team Member Not Found",
+        robots: { index: false, follow: false },
+      });
+    });
+
+    test("returns canonical metadata for a found member", async () => {
+      await expect(
+        generateMetadata({ params: Promise.resolve({ id: "john smith" }) }),
+      ).resolves.toMatchObject({
+        title: mockMember.name,
+        description: mockMember.bio,
+        alternates: { canonical: "/team/john%20smith" },
+      });
+    });
+  });
+
+  test("calls notFound for the empty-content member slug", async () => {
+    await expect(getTeamMemberDetails(EMPTY_CONTENT_SLUG)).rejects.toThrow(
+      "NEXT_NOT_FOUND",
+    );
+
+    expect(notFound).toHaveBeenCalledTimes(1);
+    expect(getTeamMemberBySlug).not.toHaveBeenCalled();
   });
 
   test("renders the page with Suspense", () => {

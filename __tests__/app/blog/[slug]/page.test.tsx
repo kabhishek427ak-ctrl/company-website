@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 
 import Page, {
   BlogDetails,
+  generateMetadata,
   generateStaticParams,
 } from "@/app/blog/[slug]/page";
 
@@ -300,6 +301,80 @@ describe("Blog Details Page", () => {
       render(<BlogDetails blog={mockBlog} />);
 
       expect(screen.getByRole("img")).toBeInTheDocument();
+    });
+  });
+
+  describe("generateMetadata", () => {
+    test("returns no-index metadata for the empty-content slug", async () => {
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ slug: EMPTY_CONTENT_SLUG }),
+        }),
+      ).resolves.toMatchObject({
+        title: "Blog Not Found",
+        robots: { index: false, follow: false },
+      });
+
+      expect(getBlogBySlug).not.toHaveBeenCalled();
+    });
+
+    test("returns no-index metadata when the blog does not exist", async () => {
+      (getBlogBySlug as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ slug: "missing-blog" }),
+        }),
+      ).resolves.toMatchObject({
+        title: "Blog Not Found",
+        robots: { index: false, follow: false },
+      });
+    });
+
+    test("builds article metadata with image and author", async () => {
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ slug: "understanding-nextjs" }),
+        }),
+      ).resolves.toMatchObject({
+        title: mockBlog.title,
+        alternates: { canonical: "/blog/understanding-nextjs" },
+        openGraph: {
+          type: "article",
+          authors: [mockBlog.author],
+          images: [
+            {
+              url: "https://cms.example.com/uploads/nextjs.png",
+              alt: "Next.js article cover",
+            },
+          ],
+        },
+        twitter: { card: "summary_large_image" },
+        robots: { index: true, follow: true },
+      });
+    });
+
+    test("omits optional metadata for a blog without an image or author", async () => {
+      (getBlogBySlug as jest.Mock).mockResolvedValue({
+        ...mockBlog,
+        author: "",
+        coverImage: null,
+        publishedAt: "",
+      });
+      (getStrapiMediaUrl as jest.Mock).mockReturnValue(undefined);
+
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ slug: "plain-blog" }),
+        }),
+      ).resolves.toMatchObject({
+        openGraph: {
+          authors: undefined,
+          images: undefined,
+          publishedTime: undefined,
+        },
+        twitter: { card: "summary", images: undefined },
+      });
     });
   });
 });
