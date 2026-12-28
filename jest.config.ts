@@ -33,7 +33,12 @@ const config: Config = {
     },
   },
 
-  testPathIgnorePatterns: ["/node_modules/", "/\\.next/", "\\.test-d\\.ts$"],
+  testPathIgnorePatterns: [
+    "/node_modules/",
+    "/\\.next/",
+    "/e2e/",
+    "\\.test-d\\.ts$",
+  ],
 };
 
 export default createJestConfig(config);

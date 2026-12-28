@@ -7,6 +7,7 @@ import Page, {
 
 import { getBlogs, getBlogBySlug } from "@/lib/services/blogs";
 import { getStrapiMediaUrl } from "@/lib/services/media";
+import { EMPTY_CONTENT_SLUG } from "@/lib/constants";
 import { notFound } from "next/navigation";
 
 jest.mock("@/lib/services/blogs", () => ({
@@ -101,7 +102,7 @@ describe("Blog Details Page", () => {
 
       const result = await generateStaticParams();
 
-      expect(result).toEqual([{ slug: "__placeholder__" }]);
+      expect(result).toEqual([{ slug: EMPTY_CONTENT_SLUG }]);
     });
 
     test("propagates errors from getBlogs", async () => {
@@ -137,7 +138,7 @@ describe("Blog Details Page", () => {
       await expect(
         Page({
           params: Promise.resolve({
-            slug: "__placeholder__",
+            slug: EMPTY_CONTENT_SLUG,
           }),
         }),
       ).rejects.toThrow("NEXT_NOT_FOUND");

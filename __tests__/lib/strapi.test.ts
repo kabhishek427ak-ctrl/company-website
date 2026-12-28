@@ -447,15 +447,13 @@ describe("lib/strapi", () => {
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it("should fail the production build when STRAPI_URL is missing", async () => {
+    it("should return empty content during the production build when STRAPI_URL is missing", async () => {
       const { getServices } = await loadStrapiModule({
         url: "",
         productionBuild: true,
       });
 
-      await expect(getServices()).rejects.toThrow(
-        "STRAPI_URL is not configured.",
-      );
+      await expect(getServices()).resolves.toEqual([]);
 
       expect(mockFetch).not.toHaveBeenCalled();
     });
